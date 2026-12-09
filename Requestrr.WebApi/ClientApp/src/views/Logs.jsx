@@ -56,7 +56,7 @@ function Logs() {
   const [saveError, setSaveError] = useState("");
   
   // Settings
-  const [loggingEnabled, setLoggingEnabled] = useState(true);
+  const [loggingEnabled, setLoggingEnabled] = useState(false);
   const [retentionDays, setRetentionDays] = useState(90);
   const [discordLoggingEnabled, setDiscordLoggingEnabled] = useState(false);
   const [discordChannelId, setDiscordChannelId] = useState("");

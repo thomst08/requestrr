@@ -133,7 +133,7 @@
     "Restrictions": "None"
   },
   "Logging": {
-    "Enabled": true,
+    "Enabled": false,
     "RetentionDays": 90,
     "DiscordLoggingEnabled": false,
     "DiscordChannelId": ""

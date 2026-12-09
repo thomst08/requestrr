@@ -351,6 +351,22 @@ namespace Requestrr.WebApi
 
                 File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
             }
+            
+            
+            if (settingsJson.Version.ToString().Equals("2.1.4", StringComparison.InvariantCultureIgnoreCase))
+            {
+                settingsJson.Version = "2.1.5";
+
+                ((JObject)settingsJson).Add("Logging", JToken.FromObject(
+                new {
+                    Enabled = false,
+                    RetentionDays = 90,
+                    DiscordLoggingEnabled = false,
+                    DiscordChannelId = ""
+                }));
+                
+                File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
+            }
         }
     }
 }

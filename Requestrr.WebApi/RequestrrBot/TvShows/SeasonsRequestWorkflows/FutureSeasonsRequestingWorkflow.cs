@@ -46,6 +46,10 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows.SeasonsRequestWorkflows
                 await _userInterface.DisplayRequestDeniedForSeasonAsync(tvShow, selectedSeason);
                 await _requestLogger.LogTvShowRequestAsync(request.User.UserId, request.User.Username, tvShow.Title, tvShow.TheTvDbId, "Future Seasons", request.CategoryName, false, "Request denied");
             }
+            else if (result.IsPending && result.RequestId.HasValue)
+            {
+                await _userInterface.DisplayRequestPendingForSeasonAsync(tvShow, selectedSeason, result.RequestId.Value);
+            }
             else
             {
                 await _userInterface.DisplayRequestSuccessForSeasonAsync(tvShow, selectedSeason);

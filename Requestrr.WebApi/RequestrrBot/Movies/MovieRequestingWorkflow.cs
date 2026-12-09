@@ -121,6 +121,10 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
                 await _userInterface.DisplayRequestDeniedAsync(movie);
                 await _requestLogger.LogMovieRequestAsync(_user.UserId, _user.Username, movie.Title, theMovieDbId, _categoryName, false, "Request denied");
             }
+            else if (result.IsPending && result.RequestId.HasValue)
+            {
+                await _userInterface.DisplayRequestPendingAsync(movie, result.RequestId.Value);
+            }
             else
             {
                 await _userInterface.DisplayRequestSuccessAsync(movie);

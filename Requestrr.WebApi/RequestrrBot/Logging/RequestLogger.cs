@@ -14,7 +14,7 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
 {
     public class RequestLogger : IRequestLogger
     {
-        private static readonly string LogDirectory = "logs";
+        private static readonly string LogDirectory = Path.Combine(SettingsFile.SettingsFolder, "logs");
         private static readonly string LogFilePath = Path.Combine(LogDirectory, "requests.json");
         private static readonly SemaphoreSlim _fileLock = new SemaphoreSlim(1, 1);
         private readonly LoggingSettingsProvider _loggingSettingsProvider;

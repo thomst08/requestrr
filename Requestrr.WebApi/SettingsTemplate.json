@@ -13,6 +13,12 @@
       "MovieRoles": [],
       "MusicRoles": [],
       "MonitoredChannels": [],
+      "RequestApprovalAdminRoleIds": [],
+      "RequestApprovalAdminChannelIds": [],
+      "RequestApprovalAdminChannelAllRequests": false,
+      "RequestApprovalEmojiApprove": "✅",
+      "RequestApprovalEmojiDeny": "❌",
+      "RequestApprovalEnabled": false,
       "EnableRequestsThroughDirectMessages": false,
       "AutomaticallyNotifyRequesters": true,
       "NotificationMode": "PrivateMessages",
@@ -129,7 +135,7 @@
     "Restrictions": "None"
   },
   "Logging": {
-    "Enabled": true,
+    "Enabled": false,
     "RetentionDays": 90,
     "DiscordLoggingEnabled": false,
     "DiscordChannelId": ""
@@ -137,5 +143,5 @@
   "Port": 4545,
   "BaseUrl": "",
   "DisableAuthentication": false,
-  "Version": "2.1.3"
+  "Version": "2.1.4"
 }

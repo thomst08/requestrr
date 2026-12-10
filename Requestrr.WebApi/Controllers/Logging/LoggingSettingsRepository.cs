@@ -9,15 +9,10 @@ namespace Requestrr.WebApi.Controllers.Logging
         {
             SettingsFile.Write(settings =>
             {
-                if (settings["Logging"] == null)
-                {
-                    settings["Logging"] = new JObject();
-                }
-
-                settings["Logging"]["Enabled"] = model.Enabled;
-                settings["Logging"]["RetentionDays"] = model.RetentionDays;
-                settings["Logging"]["DiscordLoggingEnabled"] = model.DiscordLoggingEnabled;
-                settings["Logging"]["DiscordChannelId"] = model.DiscordChannelId;
+                settings.Logging.Enabled = model.Enabled;
+                settings.Logging.RetentionDays = model.RetentionDays;
+                settings.Logging.DiscordLoggingEnabled = model.DiscordLoggingEnabled;
+                settings.Logging.DiscordChannelId = model.DiscordChannelId;
             });
         }
     }

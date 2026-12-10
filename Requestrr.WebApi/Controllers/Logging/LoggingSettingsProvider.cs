@@ -10,7 +10,7 @@ namespace Requestrr.WebApi.Controllers.Logging
 
             return new LoggingSettings
             {
-                Enabled = settings.Logging?.Enabled ?? true,
+                Enabled = settings.Logging?.Enabled ?? false,
                 RetentionDays = settings.Logging?.RetentionDays ?? 90,
                 DiscordLoggingEnabled = settings.Logging?.DiscordLoggingEnabled ?? false,
                 DiscordChannelId = settings.Logging?.DiscordChannelId ?? string.Empty

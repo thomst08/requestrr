@@ -17,9 +17,13 @@
 */
 
 import { useEffect, useState } from "react";
-import { useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { Alert } from "reactstrap";
-import Axios from "axios";
+import { getSettings } from "../store/actions/LoggingActions"
+import { saveSettings } from "../store/actions/LoggingActions"
+import { getLogs } from "../store/actions/LoggingActions"
+import { getLogStats } from "../store/actions/LoggingActions"
+import ValidatedTextbox from "../components/Inputs/ValidatedTextbox"
 import MultiDropdown from "../components/Inputs/MultiDropdown.jsx";
 
 // reactstrap components
@@ -35,144 +39,148 @@ import {
   Container,
   Row,
   Col,
-  Table,
-  UncontrolledDropdown,
-  DropdownToggle,
-  DropdownMenu,
-  DropdownItem
+  Table
 } from "reactstrap";
 // core components
 import UserHeader from "../components/Headers/UserHeader.jsx";
 
 
 function Logs() {
-
-  const userState = useSelector((state) => state.user);
-  const [token, setToken] = useState(null);
-  
   const [isLoading, setIsLoading] = useState(true);
-  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [saveAttempted, setSaveAttempted] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState("");
-  
+
   // Settings
   const [loggingEnabled, setLoggingEnabled] = useState(false);
-  const [retentionDays, setRetentionDays] = useState(90);
+  const [retentionDays, setRetentionDays] = useState("");
+  const [isRetentionDaysValid, setIsRetentionDaysValid] = useState(false);
   const [discordLoggingEnabled, setDiscordLoggingEnabled] = useState(false);
   const [discordChannelId, setDiscordChannelId] = useState("");
-  
+
   // Logs
+  const [isLoadingLogs, setIsLoadingLogs] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [logs, setLogs] = useState([]);
   const [filteredLogs, setFilteredLogs] = useState([]);
   const [filterUser, setFilterUser] = useState("");
   const [filterType, setFilterType] = useState("");
   const [filterDays, setFilterDays] = useState(30);
-  
+
   // Stats
   const [stats, setStats] = useState(null);
 
+  const dispatch = useDispatch();
 
-  // Get token from Redux or localStorage (may be null if auth is disabled)
-  useEffect(() => {
-    const authToken = userState?.token || window.localStorage.getItem("token");
-    setToken(authToken || "");
-  }, [userState]);
 
-  // Load data on mount (token may be empty when auth is disabled)
   useEffect(() => {
-    loadSettings(token);
-    loadLogs(token);
-    loadStats(token);
-  }, [token]);
+    dispatch(getSettings())
+      .then(data => {
+        setIsLoading(false);
+        setLoggingEnabled(data.payload.enabled);
+        setRetentionDays(data.payload.retentionDays);
+        setDiscordLoggingEnabled(data.payload.discordLoggingEnabled);
+        setDiscordChannelId(data.payload.discordChannelId);
+      });
+  }, []);
+
+
+  useEffect(() => {
+    loadLogs(filterDays);
+  }, [filterDays]);
+
 
   useEffect(() => {
     filterLogs();
   }, [logs, filterUser, filterType]);
 
 
-  const loadSettings = (authToken = token) => {
-    Axios.get("/api/logs/settings", {
-      headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
-    })
-      .then(response => {
-        setLoggingEnabled(response.data.enabled);
-        setRetentionDays(response.data.retentionDays);
-        setDiscordLoggingEnabled(response.data.discordLoggingEnabled);
-        setDiscordChannelId(response.data.discordChannelId);
-        setIsLoading(false);
-      })
-      .catch(error => {
-        setIsLoading(false);
-        console.error("Error loading logging settings:", error);
-      });
-  };
+  useEffect(() => {
+    if (!isSaving)
+      return;
 
-  const loadLogs = (authToken = token) => {
-    Axios.get(`/api/logs?days=${filterDays}`, {
-      headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
-    })
-      .then(response => {
-        setLogs(response.data);
-        setFilteredLogs(response.data);
-      })
-      .catch(error => {
-        console.error("Error loading logs:", error);
-      });
-  };
+    if (isRetentionDaysValid) {
+      dispatch(saveSettings({
+        'enabled': loggingEnabled,
+        'retentionDays': retentionDays,
+        'discordLoggingEnabled': discordLoggingEnabled,
+        'discordChannelId': discordChannelId
+      }))
+        .then(data => {
+          setIsSaving(false);
 
-  const loadStats = (authToken = token) => {
-    Axios.get(`/api/logs/stats?days=${filterDays}`, {
-      headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
-    })
-      .then(response => {
-        setStats(response.data);
-      })
-      .catch(error => {
-        console.error("Error loading stats:", error);
+          if (data.ok) {
+            setSaveAttempted(true);
+            setSaveError("");
+            setSaveSuccess(true);
+          } else {
+            let error = "An unknown error occurred while saving.";
+
+            if (typeof (data.error) === "string")
+              error = data.error;
+
+            setSaveAttempted(true);
+            setSaveError(error);
+            setSaveSuccess(false);
+          }
+        });
+    } else {
+      setIsSaving(false);
+      setSaveAttempted(true);
+      setSaveError("Some fields are invalid, please fix them before saving.");
+      setSaveSuccess(false);
+    }
+  }, [isSaving]);
+
+
+
+
+  const loadLogs = days => {
+    setIsLoadingLogs(true);
+
+    Promise.all([dispatch(getLogs(days)), dispatch(getLogStats(days))])
+      .then(([logsData, statsData]) => {
+        setIsLoadingLogs(false);
+
+        if (logsData.ok && statsData.ok) {
+          setLoadError("");
+          setLogs(logsData.logs);
+          setStats(statsData.stats);
+        } else {
+          setLoadError(!logsData.ok ? logsData.error : statsData.error);
+        }
       });
   };
 
   const filterLogs = () => {
     let filtered = [...logs];
-    
+
     if (filterUser) {
-      filtered = filtered.filter(log => 
+      filtered = filtered.filter(log =>
         log.username.toLowerCase().includes(filterUser.toLowerCase()) ||
         log.userId.includes(filterUser)
       );
     }
-    
+
     if (filterType) {
       filtered = filtered.filter(log => log.logType === filterType);
     }
-    
+
     setFilteredLogs(filtered);
   };
 
-  const saveSettings = () => {
-    setIsSavingSettings(true);
-    setSaveAttempted(true);
+  const validateRetentionDays = value => {
+    return /^\d+$/.test(value);
+  };
 
-    Axios.post("/api/logs/settings", {
-      enabled: loggingEnabled,
-      retentionDays: retentionDays,
-      discordLoggingEnabled: discordLoggingEnabled,
-      discordChannelId: discordChannelId
-    }, {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-    })
-      .then(() => {
-        setSaveSuccess(true);
-        setSaveError("");
-      })
-      .catch(error => {
-        setSaveSuccess(false);
-        setSaveError(error.response?.data || "An error occurred while saving settings.");
-      })
-      .finally(() => {
-        setIsSavingSettings(false);
-      });
+  const onSaving = e => {
+    e.preventDefault();
+
+    if (!isSaving) {
+      setIsRetentionDaysValid(validateRetentionDays(retentionDays));
+      setIsSaving(true);
+    }
   };
 
   const getLogTypeBadge = (logType) => {
@@ -287,8 +295,8 @@ function Logs() {
                   </Col>
                 </Row>
               </CardHeader>
-              <CardBody>
-                <Form>
+              <CardBody className={isLoading ? "fade" : "fade show"}>
+                <Form className="complex">
                   <div className="pl-lg-4">
                     <Row>
                       <Col md="12">
@@ -310,16 +318,16 @@ function Logs() {
                     </Row>
                     <Row>
                       <Col lg="6">
-                        <FormGroup>
-                          <label className="form-control-label">Retention (Days)</label>
-                          <Input
-                            className="form-control-alternative"
-                            type="number"
-                            value={retentionDays}
-                            onChange={(e) => setRetentionDays(parseInt(e.target.value))}
-                          />
-                          <small className="text-muted">Number of days to keep logs (0 = forever)</small>
-                        </FormGroup>
+                        <ValidatedTextbox
+                          name="Retention (Days)"
+                          placeholder="Enter number of days"
+                          alertClassName="mt-3 mb-0"
+                          errorMessage="Please enter a whole number of days (0 = forever)."
+                          value={retentionDays}
+                          validation={validateRetentionDays}
+                          onChange={newRetentionDays => setRetentionDays(newRetentionDays)}
+                          onValidate={isValid => setIsRetentionDaysValid(isValid)} />
+                        <small className="text-muted">Number of days to keep logs (0 = forever)</small>
                       </Col>
                     </Row>
                     <Row>
@@ -361,26 +369,27 @@ function Logs() {
                     )}
                     <Row>
                       <Col>
-                        <Button color="primary" onClick={saveSettings} disabled={isSavingSettings}>
-                          {isSavingSettings ? "Saving..." : "Save Settings"}
-                        </Button>
+                        <FormGroup className="mt-4">
+                          {
+                            saveAttempted && !isSaving ?
+                              !saveSuccess ? (
+                                <Alert className="text-center" color="danger">
+                                  <strong>{saveError}</strong>
+                                </Alert>)
+                                : <Alert className="text-center" color="success">
+                                  <strong>Settings updated successfully.</strong>
+                                </Alert>
+                              : null
+                          }
+                        </FormGroup>
+                        <FormGroup className="text-right">
+                          <button className="btn btn-icon btn-3 btn-primary" onClick={onSaving} disabled={isSaving} type="button">
+                            <span className="btn-inner--icon"><i className="fas fa-save"></i></span>
+                            <span className="btn-inner--text">Save Changes</span>
+                          </button>
+                        </FormGroup>
                       </Col>
                     </Row>
-                    {saveAttempted && !isSavingSettings && (
-                      <Row className="mt-3">
-                        <Col>
-                          {saveSuccess ? (
-                            <Alert color="success">
-                              <strong>Settings saved successfully!</strong>
-                            </Alert>
-                          ) : saveError ? (
-                            <Alert color="danger">
-                              <strong>Error:</strong> {saveError}
-                            </Alert>
-                          ) : null}
-                        </Col>
-                      </Row>
-                    )}
                   </div>
                 </Form>
               </CardBody>
@@ -397,7 +406,7 @@ function Logs() {
                     <Button
                       color="primary"
                       size="sm"
-                      onClick={() => { loadLogs(); loadStats(); }}>
+                      onClick={() => loadLogs(filterDays)}>
                       <i className="fas fa-sync" /> Refresh
                     </Button>
                   </Col>
@@ -437,10 +446,7 @@ function Logs() {
                         className="form-control-alternative"
                         type="select"
                         value={filterDays}
-                        onChange={(e) => {
-                          setFilterDays(parseInt(e.target.value));
-                          setTimeout(() => { loadLogs(); loadStats(); }, 100);
-                        }}>
+                        onChange={e => setFilterDays(Number(e.target.value))}>
                         <option value="7">Last 7 Days</option>
                         <option value="30">Last 30 Days</option>
                         <option value="90">Last 90 Days</option>
@@ -465,7 +471,7 @@ function Logs() {
                   {filteredLogs.length === 0 ? (
                     <tr>
                       <td colSpan="6" className="text-center">
-                        {isLoading ? "Loading logs..." : "No logs found"}
+                        {isLoadingLogs ? "Loading logs..." : loadError ? loadError : "No logs found"}
                       </td>
                     </tr>
                   ) : (

@@ -32,6 +32,7 @@ import AuthLayout from "./layouts/Auth.jsx";
 import UserReducer from './store/reducers/UserReducer';
 import ChatClients from './store/reducers/ChatClientsReducer';
 import SettingsReducer from './store/reducers/SettingsReducer';
+import LoggingReducer from './store/reducers/LoggingReducer';
 import MovieClients from './store/reducers/MovieClientsReducer';
 import RadarrClients from './store/reducers/RadarrClientsReducer';
 import SonarrClients from './store/reducers/SonarrClientsReducer';
@@ -78,7 +79,8 @@ const store = configureStore({
     movies: combinedMovieClientsReducer,
     music: combinedMusicClientsReducer,
     tvShows: combinedTvShowsClientsReducer,
-    settings: SettingsReducer
+    settings: SettingsReducer,
+    logging: LoggingReducer
   }
 });
 

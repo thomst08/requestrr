@@ -367,6 +367,22 @@ namespace Requestrr.WebApi
                 
                 File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
             }
+
+
+            if (settingsJson.Version.ToString().Equals("2.1.5", StringComparison.InvariantCultureIgnoreCase))
+            {
+                settingsJson.Version = "2.1.6";
+
+                var radarrObj = (JObject)settingsJson["DownloadClients"]["Radarr"];
+                if (radarrObj.Property("AutoTagRequesters") == null)
+                    radarrObj.Add("AutoTagRequesters", false);
+
+                var sonarrObj = (JObject)settingsJson["DownloadClients"]["Sonarr"];
+                if (sonarrObj.Property("AutoTagRequesters") == null)
+                    sonarrObj.Add("AutoTagRequesters", false);
+
+                File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
+            }
         }
     }
 }

@@ -29,6 +29,8 @@ namespace Requestrr.WebApi.Controllers.ChatClients
 
         public bool RequestApprovalAdminChannelAllRequests { get; set; }
 
+        public bool RequestApprovalDeleteAdminMessages { get; set; }
+
         public string RequestApprovalEmojiApprove { get; set; }
 
         public string RequestApprovalEmojiDeny { get; set; }

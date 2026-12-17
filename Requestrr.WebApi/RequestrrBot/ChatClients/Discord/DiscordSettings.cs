@@ -21,6 +21,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
         public string[] RequestApprovalAdminRoleIds { get; set; }
         public string[] RequestApprovalAdminChannelIds { get; set; }
         public bool RequestApprovalAdminChannelAllRequests { get; set; }
+        public bool RequestApprovalDeleteAdminMessages { get; set; }
         public string RequestApprovalEmojiApprove { get; set; }
         public string RequestApprovalEmojiDeny { get; set; }
         public bool RequestApprovalEnable { get; set; }
@@ -49,6 +50,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
                    (RequestApprovalAdminRoleIds ?? Array.Empty<string>()).SequenceEqual(settings.RequestApprovalAdminRoleIds ?? Array.Empty<string>()) &&
                    (RequestApprovalAdminChannelIds ?? Array.Empty<string>()).SequenceEqual(settings.RequestApprovalAdminChannelIds ?? Array.Empty<string>()) &&
                    RequestApprovalAdminChannelAllRequests == settings.RequestApprovalAdminChannelAllRequests &&
+                   RequestApprovalDeleteAdminMessages == settings.RequestApprovalDeleteAdminMessages &&
                    RequestApprovalEmojiApprove == settings.RequestApprovalEmojiApprove &&
                    RequestApprovalEmojiDeny == settings.RequestApprovalEmojiDeny &&
                    RequestApprovalEnable == settings.RequestApprovalEnable &&
@@ -78,6 +80,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             hash.Add(RequestApprovalAdminRoleIds);
             hash.Add(RequestApprovalAdminChannelIds);
             hash.Add(RequestApprovalAdminChannelAllRequests);
+            hash.Add(RequestApprovalDeleteAdminMessages);
             hash.Add(RequestApprovalEmojiApprove);
             hash.Add(RequestApprovalEmojiDeny);
             hash.Add(RequestApprovalEnable);

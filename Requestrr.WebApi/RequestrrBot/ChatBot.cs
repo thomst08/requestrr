@@ -776,6 +776,20 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private async Task UpdateApprovalMessageAsync(DiscordMessage message, bool approved, bool isAdminMessage, string requesterUsername = "")
         {
+            if (isAdminMessage && _currentSettings?.RequestApprovalDeleteAdminMessages == true)
+            {
+                try
+                {
+                    await message.DeleteAsync();
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    // Fall back to updating the message so the decision is still shown
+                    _logger.LogWarning(ex, $"Could not delete admin approval message {message.Id}, updating it instead.");
+                }
+            }
+
             var statusMessage = approved ? Language.Current.DiscordCommandRequestApproved : Language.Current.DiscordCommandRequestDenied;
             var content = isAdminMessage
                 ? Language.Current.DiscordCommandRequestAdminSummary

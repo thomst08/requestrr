@@ -393,6 +393,10 @@ namespace Requestrr.WebApi
                 if (lidarrObj.Property("AutoTagRequesters") == null)
                     lidarrObj.Add("AutoTagRequesters", false);
 
+                var discordObj = (JObject)settingsJson["ChatClients"]["Discord"];
+                if (discordObj.Property("RequestApprovalDeleteAdminMessages") == null)
+                    discordObj.Add("RequestApprovalDeleteAdminMessages", false);
+
                 File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
             }
         }

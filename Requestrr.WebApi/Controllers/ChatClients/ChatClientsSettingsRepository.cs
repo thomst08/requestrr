@@ -23,6 +23,7 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                 settings.ChatClients.Discord.RequestApprovalAdminRoleIds = JToken.FromObject(chatClientsSettings.Discord.RequestApprovalAdminRoleIds);
                 settings.ChatClients.Discord.RequestApprovalAdminChannelIds = JToken.FromObject(chatClientsSettings.Discord.RequestApprovalAdminChannelIds);
                 settings.ChatClients.Discord.RequestApprovalAdminChannelAllRequests = chatClientsSettings.Discord.RequestApprovalAdminChannelAllRequests;
+                settings.ChatClients.Discord.RequestApprovalDeleteAdminMessages = chatClientsSettings.Discord.RequestApprovalDeleteAdminMessages;
                 settings.ChatClients.Discord.RequestApprovalEmojiApprove = chatClientsSettings.Discord.RequestApprovalEmojiApprove;
                 settings.ChatClients.Discord.RequestApprovalEmojiDeny = chatClientsSettings.Discord.RequestApprovalEmojiDeny;
                 settings.ChatClients.Discord.RequestApprovalEnabled = chatClientsSettings.Discord.RequestApprovalEnabled;

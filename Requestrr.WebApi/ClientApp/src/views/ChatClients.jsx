@@ -73,6 +73,7 @@ function ChatClients(props) {
   const [requestApprovalAdminRoleIds, setRequestApprovalAdminRoleIds] = useState([]);
   const [requestApprovalAdminChannelIds, setRequestApprovalAdminChannelIds] = useState([]);
   const [requestApprovalAdminChannelAllRequests, setRequestApprovalAdminChannelAllRequests] = useState(false);
+  const [requestApprovalDeleteAdminMessages, setRequestApprovalDeleteAdminMessages] = useState(false);
   const [requestApprovalEmojiApprove, setRequestApprovalEmojiApprove] = useState("✅");
   const [requestApprovalEmojiDeny, setRequestApprovalEmojiDeny] = useState("❌");
 
@@ -103,6 +104,7 @@ function ChatClients(props) {
         setRequestApprovalAdminRoleIds(data.payload.requestApprovalAdminRoleIds || []);
         setRequestApprovalAdminChannelIds(data.payload.requestApprovalAdminChannelIds || []);
         setRequestApprovalAdminChannelAllRequests(data.payload.requestApprovalAdminChannelAllRequests || false);
+        setRequestApprovalDeleteAdminMessages(data.payload.requestApprovalDeleteAdminMessages || false);
         setRequestApprovalEmojiApprove(data.payload.requestApprovalEmojiApprove || "✅");
         setRequestApprovalEmojiDeny(data.payload.requestApprovalEmojiDeny || "❌");
         setAutomaticallyNotifyRequesters(data.payload.automaticallyNotifyRequesters);
@@ -206,6 +208,7 @@ function ChatClients(props) {
           requestApprovalAdminRoleIds: requestApprovalAdminRoleIds,
           requestApprovalAdminChannelIds: requestApprovalAdminChannelIds,
           requestApprovalAdminChannelAllRequests: requestApprovalAdminChannelAllRequests,
+          requestApprovalDeleteAdminMessages: requestApprovalDeleteAdminMessages,
           requestApprovalEmojiApprove: requestApprovalEmojiApprove,
           requestApprovalEmojiDeny: requestApprovalEmojiDeny,
           enableRequestsThroughDirectMessages: enableRequestsThroughDirectMessages,
@@ -670,6 +673,24 @@ function ChatClients(props) {
                             >
                               <span
                                 className="text-muted">Send all requests to admin channel(s), not only pending ones.</span>
+                            </label>
+                          </FormGroup>
+                          <FormGroup className="custom-control custom-control-alternative custom-checkbox mb-3">
+                            <Input
+                              className="custom-control-input"
+                              id="deleteAdminApprovalMessages"
+                              type="checkbox"
+                              onChange={e => {
+                                setRequestApprovalDeleteAdminMessages(!requestApprovalDeleteAdminMessages);
+                              }}
+                              checked={requestApprovalDeleteAdminMessages}
+                            />
+                            <label
+                              className="custom-control-label"
+                              htmlFor="deleteAdminApprovalMessages"
+                            >
+                              <span
+                                className="text-muted">Delete the admin channel message once a request is approved or denied.</span>
                             </label>
                           </FormGroup>
                         </Col>

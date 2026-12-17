@@ -18,6 +18,7 @@ namespace Requestrr.WebApi.config
         public string[] RequestApprovalAdminRoleIds { get; set; }
         public string[] RequestApprovalAdminChannelIds { get; set; }
         public bool RequestApprovalAdminChannelAllRequests { get; set; }
+        public bool RequestApprovalDeleteAdminMessages { get; set; }
         public string RequestApprovalEmojiApprove { get; set; }
         public string RequestApprovalEmojiDeny { get; set; }
         public bool RequestApprovalEnabled { get; set; }

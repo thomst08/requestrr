@@ -42,6 +42,7 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                 RequestApprovalAdminRoleIds = _chatClientsSettings.Discord.RequestApprovalAdminRoleIds ?? Array.Empty<string>(),
                 RequestApprovalAdminChannelIds = _chatClientsSettings.Discord.RequestApprovalAdminChannelIds ?? Array.Empty<string>(),
                 RequestApprovalAdminChannelAllRequests = _chatClientsSettings.Discord.RequestApprovalAdminChannelAllRequests,
+                RequestApprovalDeleteAdminMessages = _chatClientsSettings.Discord.RequestApprovalDeleteAdminMessages,
                 RequestApprovalEmojiApprove = _chatClientsSettings.Discord.RequestApprovalEmojiApprove,
                 RequestApprovalEmojiDeny = _chatClientsSettings.Discord.RequestApprovalEmojiDeny,
                 RequestApprovalEnabled = _chatClientsSettings.Discord.RequestApprovalEnabled,
@@ -174,6 +175,7 @@ namespace Requestrr.WebApi.Controllers.ChatClients
             _chatClientsSettings.Discord.RequestApprovalAdminRoleIds = (model.RequestApprovalAdminRoleIds ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();
             _chatClientsSettings.Discord.RequestApprovalAdminChannelIds = (model.RequestApprovalAdminChannelIds ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();
             _chatClientsSettings.Discord.RequestApprovalAdminChannelAllRequests = model.RequestApprovalAdminChannelAllRequests;
+            _chatClientsSettings.Discord.RequestApprovalDeleteAdminMessages = model.RequestApprovalDeleteAdminMessages;
             _chatClientsSettings.Discord.RequestApprovalEmojiApprove = model.RequestApprovalEmojiApprove?.Trim();
             _chatClientsSettings.Discord.RequestApprovalEmojiDeny = model.RequestApprovalEmojiDeny?.Trim();
             _chatClientsSettings.Discord.RequestApprovalEnabled = model.RequestApprovalEnabled;

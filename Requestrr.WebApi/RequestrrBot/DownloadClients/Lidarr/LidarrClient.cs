@@ -129,6 +129,11 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr
             return CreateInstance<IMusicRequester>().RequestMusicAsync(request, music);
         }
 
+        public LidarrSettings GetSettings()
+        {
+            return _settingsProvider.Provider();
+        }
+
 
         private T CreateInstance<T>() where T : class
         {

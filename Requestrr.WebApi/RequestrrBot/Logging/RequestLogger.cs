@@ -136,7 +136,7 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
             await WriteLogEntryAsync(logEntry);
         }
 
-        public async Task LogMusicRequestAsync(string userId, string username, string artistName, string artistId, bool success, string reason = null)
+        public async Task LogMusicRequestAsync(string userId, string username, string artistName, string artistId, string category, bool success, string reason = null)
         {
             var logEntry = new RequestLogEntry
             {
@@ -145,6 +145,7 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
                 LogType = success ? RequestLogType.MusicRequest : RequestLogType.MusicRequestDenied,
                 Title = artistName,
                 Details = $"Artist ID: {artistId}",
+                Category = category,
                 Success = success,
                 Reason = reason
             };

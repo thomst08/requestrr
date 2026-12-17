@@ -192,7 +192,10 @@ function Logs() {
       "TvShowRequest": { color: "success", text: "TV Request" },
       "TvShowRequestDenied": { color: "danger", text: "TV Denied" },
       "TvShowIssueReported": { color: "warning", text: "TV Issue" },
-      "TvShowNotificationSubscribed": { color: "info", text: "TV Notification" }
+      "TvShowNotificationSubscribed": { color: "info", text: "TV Notification" },
+      "MusicRequest": { color: "success", text: "Music Request" },
+      "MusicRequestDenied": { color: "danger", text: "Music Denied" },
+      "MusicNotificationSubscribed": { color: "info", text: "Music Notification" }
     };
     
     const config = typeMap[logType] || { color: "secondary", text: logType };
@@ -213,7 +216,7 @@ function Logs() {
         {/* Statistics Cards */}
         {stats && (
           <Row className="mb-4">
-            <Col lg="3" md="6">
+            <Col lg md="6">
               <Card className="card-stats mb-4 mb-xl-0">
                 <CardBody>
                   <Row>
@@ -230,7 +233,7 @@ function Logs() {
                 </CardBody>
               </Card>
             </Col>
-            <Col lg="3" md="6">
+            <Col lg md="6">
               <Card className="card-stats mb-4 mb-xl-0">
                 <CardBody>
                   <Row>
@@ -247,7 +250,7 @@ function Logs() {
                 </CardBody>
               </Card>
             </Col>
-            <Col lg="3" md="6">
+            <Col lg md="6">
               <Card className="card-stats mb-4 mb-xl-0">
                 <CardBody>
                   <Row>
@@ -264,7 +267,24 @@ function Logs() {
                 </CardBody>
               </Card>
             </Col>
-            <Col lg="3" md="6">
+            <Col lg md="6">
+              <Card className="card-stats mb-4 mb-xl-0">
+                <CardBody>
+                  <Row>
+                    <div className="col">
+                      <span className="h2 font-weight-bold mb-0">{stats.musicRequests}</span>
+                      <h5 className="card-title text-uppercase text-muted mb-0">Music</h5>
+                    </div>
+                    <Col className="col-auto">
+                      <div className="icon icon-shape bg-green text-white rounded-circle shadow">
+                        <i className="fas fa-music" />
+                      </div>
+                    </Col>
+                  </Row>
+                </CardBody>
+              </Card>
+            </Col>
+            <Col lg md="6">
               <Card className="card-stats mb-4 mb-xl-0">
                 <CardBody>
                   <Row>
@@ -432,11 +452,16 @@ function Logs() {
                         onChange={(e) => setFilterType(e.target.value)}>
                         <option value="">All Types</option>
                         <option value="MovieRequest">Movie Requests</option>
+                        <option value="MovieRequestDenied">Movie Denied</option>
                         <option value="TvShowRequest">TV Show Requests</option>
+                        <option value="TvShowRequestDenied">TV Show Denied</option>
                         <option value="MovieIssueReported">Movie Issues</option>
                         <option value="TvShowIssueReported">TV Show Issues</option>
                         <option value="MovieNotificationSubscribed">Movie Notifications</option>
                         <option value="TvShowNotificationSubscribed">TV Notifications</option>
+                        <option value="MusicRequest">Music Requests</option>
+                        <option value="MusicRequestDenied">Music Denied</option>
+                        <option value="MusicNotificationSubscribed">Music Notifications</option>
                       </Input>
                     </FormGroup>
                   </Col>

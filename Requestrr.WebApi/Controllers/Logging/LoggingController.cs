@@ -73,7 +73,8 @@ namespace Requestrr.WebApi.Controllers.Logging
                 totalRequests = recentLogs.Count,
                 movieRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequest),
                 tvShowRequests = recentLogs.Count(l => l.LogType == RequestLogType.TvShowRequest),
-                deniedRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequestDenied || l.LogType == RequestLogType.TvShowRequestDenied),
+                musicRequests = recentLogs.Count(l => l.LogType == RequestLogType.MusicRequest),
+                deniedRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequestDenied || l.LogType == RequestLogType.TvShowRequestDenied || l.LogType == RequestLogType.MusicRequestDenied),
                 issuesReported = recentLogs.Count(l => l.LogType == RequestLogType.MovieIssueReported || l.LogType == RequestLogType.TvShowIssueReported),
                 topUsers = recentLogs
                     .GroupBy(l => new { l.UserId, l.Username })

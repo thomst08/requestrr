@@ -9,6 +9,7 @@ namespace Requestrr.WebApi.RequestrrBot.Music
     public class MusicRequestingWorkflow
     {
         private readonly int _categoryId;
+        private readonly string _categoryName;
         private readonly MusicUserRequester _user;
         private readonly IMusicSearcher _musicSearcher;
         private readonly IMusicRequester _requester;
@@ -20,6 +21,7 @@ namespace Requestrr.WebApi.RequestrrBot.Music
         public MusicRequestingWorkflow(
             MusicUserRequester user,
             int categoryId,
+            string categoryName,
             IMusicSearcher searcher,
             IMusicRequester requester,
             IMusicUserInterface userInterface,
@@ -28,6 +30,7 @@ namespace Requestrr.WebApi.RequestrrBot.Music
         )
         {
             _categoryId = categoryId;
+            _categoryName = categoryName;
             _user = user;
             _musicSearcher = searcher;
             _requester = requester;
@@ -110,13 +113,13 @@ namespace Requestrr.WebApi.RequestrrBot.Music
             if (result.WasDenied)
             {
                 await _userInterface.DisplayArtistRequestDeniedAsync(musicArtist);
-                await _requestLogger.LogMusicRequestAsync(_user.UserId, _user.Username, musicArtist.ArtistName, artistId, false, "Request denied");
+                await _requestLogger.LogMusicRequestAsync(_user.UserId, _user.Username, musicArtist.ArtistName, artistId, _categoryName, false, "Request denied");
             }
             else
             {
                 await _userInterface.DisplayArtistRequestSuccessAsync(musicArtist);
                 await _notificationWorkflow.NotifyForNewRequestAsync(_user.UserId, musicArtist);
-                await _requestLogger.LogMusicRequestAsync(_user.UserId, _user.Username, musicArtist.ArtistName, artistId, true);
+                await _requestLogger.LogMusicRequestAsync(_user.UserId, _user.Username, musicArtist.ArtistName, artistId, _categoryName, true);
             }
         }
 

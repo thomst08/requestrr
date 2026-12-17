@@ -43,6 +43,7 @@ namespace Requestrr.WebApi.RequestrrBot.Music
                     interaction.User.Username
                     ),
                 categoryId,
+                GetCategoryName(categoryId),
                 GetMusicClient<IMusicSearcher>(settings),
                 GetMusicClient<IMusicRequester>(settings),
                 new DiscordMusicUserInterface(interaction, GetMusicClient<IMusicSearcher>(settings)),
@@ -98,6 +99,12 @@ namespace Requestrr.WebApi.RequestrrBot.Music
             }
 
             throw new Exception($"Invalid configured music download client {settings.MusicDownloadClient}");
+        }
+
+        private string GetCategoryName(int categoryId)
+        {
+            var category = _lidarrClient.GetSettings().Categories.FirstOrDefault(c => c.Id == categoryId);
+            return category?.Name ?? $"Category {categoryId}";
         }
     }
 }

@@ -45,6 +45,27 @@ import {
 import UserHeader from "../components/Headers/UserHeader.jsx";
 
 
+const logTypes = [
+  { id: "MovieRequest", name: "Movie Requests" },
+  { id: "MovieRequestDenied", name: "Movie Denied" },
+  { id: "MovieRequestPending", name: "Movie Pending" },
+  { id: "MovieRequestApproved", name: "Movie Approved" },
+  { id: "MovieRequestDeclined", name: "Movie Declined" },
+  { id: "TvShowRequest", name: "TV Show Requests" },
+  { id: "TvShowRequestDenied", name: "TV Show Denied" },
+  { id: "TvShowRequestPending", name: "TV Show Pending" },
+  { id: "TvShowRequestApproved", name: "TV Show Approved" },
+  { id: "TvShowRequestDeclined", name: "TV Show Declined" },
+  { id: "MovieIssueReported", name: "Movie Issues" },
+  { id: "TvShowIssueReported", name: "TV Show Issues" },
+  { id: "MovieNotificationSubscribed", name: "Movie Notifications" },
+  { id: "TvShowNotificationSubscribed", name: "TV Notifications" },
+  { id: "MusicRequest", name: "Music Requests" },
+  { id: "MusicRequestDenied", name: "Music Denied" },
+  { id: "MusicNotificationSubscribed", name: "Music Notifications" },
+];
+
+
 function Logs() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -65,7 +86,7 @@ function Logs() {
   const [logs, setLogs] = useState([]);
   const [filteredLogs, setFilteredLogs] = useState([]);
   const [filterUser, setFilterUser] = useState("");
-  const [filterType, setFilterType] = useState("");
+  const [filterTypes, setFilterTypes] = useState([]);
   const [filterDays, setFilterDays] = useState(30);
 
   // Stats
@@ -93,7 +114,7 @@ function Logs() {
 
   useEffect(() => {
     filterLogs();
-  }, [logs, filterUser, filterType]);
+  }, [logs, filterUser, filterTypes]);
 
 
   useEffect(() => {
@@ -163,8 +184,8 @@ function Logs() {
       );
     }
 
-    if (filterType) {
-      filtered = filtered.filter(log => log.logType === filterType);
+    if (filterTypes.length > 0) {
+      filtered = filtered.filter(log => filterTypes.includes(log.logType));
     }
 
     setFilteredLogs(filtered);
@@ -440,7 +461,9 @@ function Logs() {
                 <Row className="mt-3">
                   <Col lg="4">
                     <FormGroup>
+                      <label className="form-control-label" htmlFor="filterUser">User</label>
                       <Input
+                        id="filterUser"
                         className="form-control-alternative"
                         placeholder="Filter by user..."
                         type="text"
@@ -450,36 +473,19 @@ function Logs() {
                     </FormGroup>
                   </Col>
                   <Col lg="4">
-                    <FormGroup>
-                      <Input
-                        className="form-control-alternative"
-                        type="select"
-                        value={filterType}
-                        onChange={(e) => setFilterType(e.target.value)}>
-                        <option value="">All Types</option>
-                        <option value="MovieRequest">Movie Requests</option>
-                        <option value="MovieRequestDenied">Movie Denied</option>
-                        <option value="MovieRequestPending">Movie Pending</option>
-                        <option value="MovieRequestApproved">Movie Approved</option>
-                        <option value="MovieRequestDeclined">Movie Declined</option>
-                        <option value="TvShowRequest">TV Show Requests</option>
-                        <option value="TvShowRequestDenied">TV Show Denied</option>
-                        <option value="TvShowRequestPending">TV Show Pending</option>
-                        <option value="TvShowRequestApproved">TV Show Approved</option>
-                        <option value="TvShowRequestDeclined">TV Show Declined</option>
-                        <option value="MovieIssueReported">Movie Issues</option>
-                        <option value="TvShowIssueReported">TV Show Issues</option>
-                        <option value="MovieNotificationSubscribed">Movie Notifications</option>
-                        <option value="TvShowNotificationSubscribed">TV Notifications</option>
-                        <option value="MusicRequest">Music Requests</option>
-                        <option value="MusicRequestDenied">Music Denied</option>
-                        <option value="MusicNotificationSubscribed">Music Notifications</option>
-                      </Input>
-                    </FormGroup>
+                    <MultiDropdown
+                      name="Type"
+                      searchable={true}
+                      placeholder="All types"
+                      items={logTypes}
+                      selectedItems={logTypes.filter(x => filterTypes.includes(x.id))}
+                      onChange={newTypes => setFilterTypes(newTypes.map(x => x.id))} />
                   </Col>
                   <Col lg="4">
                     <FormGroup>
+                      <label className="form-control-label" htmlFor="filterDays">Time period</label>
                       <Input
+                        id="filterDays"
                         className="form-control-alternative"
                         type="select"
                         value={filterDays}

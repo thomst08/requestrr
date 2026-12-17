@@ -394,7 +394,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr
                 qualityProfileId = category.ProfileId,
                 metadataProfileId = category.MetadataProfileId,
                 monitored = _lidarrSettings.MonitorNewRequests,
-                tags = JToken.FromObject(category.Tags),
+                tags = JToken.FromObject(await GetTagsForRequestAsync(request, category)),
                 rootFolderPath = category.RootFolder,
                 addOptions = new
                 {
@@ -437,7 +437,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr
                 throw new Exception($"An error occurred while requesting music \"{music.ArtistName}\" from Lidarr, could not find category with id {request.CategoryId}");
             }
 
-            lidarrMusic.tags = JToken.FromObject(category.Tags);
+            lidarrMusic.tags = JToken.FromObject(RequesterTagHelper.MergeWithExistingTags((JToken)lidarrMusic.tags, await GetTagsForRequestAsync(request, category)));
             lidarrMusic.monitored = _lidarrSettings.MonitorNewRequests;
 
             response = await HttpPutAsync($"{BaseURL}/artist/{lidarrMusicId}", JsonConvert.SerializeObject(lidarrMusic));
@@ -464,6 +464,50 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr
         }
 
 
+
+        /// <summary>
+        /// Returns the category tags, plus the requester's tag when auto tagging is enabled
+        /// </summary>
+        private async Task<int[]> GetTagsForRequestAsync(MusicRequest request, LidarrCategory category)
+        {
+            if (!_lidarrSettings.AutoTagRequesters)
+            {
+                return category.Tags;
+            }
+
+            try
+            {
+                return await RequesterTagHelper.GetTagsWithRequester(
+                    category.Tags,
+                    request.User.Username,
+                    BaseURL,
+                    async () => await GetTagsAsync(),
+                    async label => await CreateTagAsync(label),
+                    t => t.label,
+                    t => t.id,
+                    _logger);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"Failed to create/resolve requester tag for user \"{request.User.Username}\", proceeding without user tag");
+                return category.Tags;
+            }
+        }
+
+        private async Task<IList<JSONTag>> GetTagsAsync()
+        {
+            var response = await HttpGetAsync($"{BaseURL}/tag");
+            var jsonResponse = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<IList<JSONTag>>(jsonResponse);
+        }
+
+        private async Task<JSONTag> CreateTagAsync(string label)
+        {
+            var response = await HttpPostAsync($"{BaseURL}/tag", JsonConvert.SerializeObject(new { label, id = 0 }));
+            await response.ThrowIfNotSuccessfulAsync("LidarrTagCreation failed", x => x.error);
+            var jsonResponse = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<JSONTag>(jsonResponse);
+        }
 
         private async Task<HttpResponseMessage> HttpPostAsync(string url, string content)
         {

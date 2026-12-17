@@ -50,6 +50,7 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows.SeasonsRequestWorkflows
             else if (result.IsPending && result.RequestId.HasValue)
             {
                 await _userInterface.DisplayRequestPendingForSeasonAsync(tvShow, selectedSeason, result.RequestId.Value);
+                await _requestLogger.LogTvShowPendingAsync(request.User.UserId, request.User.Username, tvShow.Title, tvShow.TheTvDbId, "All Seasons", request.CategoryName, result.RequestId.Value);
             }
             else
             {

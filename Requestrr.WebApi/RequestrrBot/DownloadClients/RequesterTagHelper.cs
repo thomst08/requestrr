@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Newtonsoft.Json.Linq;
 
 namespace Requestrr.WebApi.RequestrrBot.DownloadClients
 {
@@ -11,6 +12,15 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients
     {
         private const string TagPrefix = "requestrr-";
         private static readonly ConcurrentDictionary<string, int> _tagCache = new ConcurrentDictionary<string, int>();
+
+        /// <summary>
+        /// Adds the new tags to the tags already on an existing item, so updating an item never removes its tags
+        /// </summary>
+        public static int[] MergeWithExistingTags(JToken existingTags, int[] tags)
+        {
+            var existing = existingTags?.Type == JTokenType.Array ? existingTags.ToObject<int[]>() : Array.Empty<int>();
+            return existing.Concat(tags).Distinct().ToArray();
+        }
 
         public static string GetTagLabel(string username)
         {

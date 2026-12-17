@@ -12,5 +12,8 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
         Task LogMovieNotificationAsync(string userId, string username, string movieTitle, int theMovieDbId);
         Task LogTvShowNotificationAsync(string userId, string username, string tvShowTitle, int tvDbId, string seasons);
         Task LogMusicNotificationAsync(string userId, string username, string artistName, string artistId);
+        Task LogMoviePendingAsync(string userId, string username, string movieTitle, int theMovieDbId, string category, int requestId);
+        Task LogTvShowPendingAsync(string userId, string username, string tvShowTitle, int tvDbId, string seasons, string category, int requestId);
+        Task LogApprovalDecisionAsync(int requestId, bool approved, string decision, bool isMovie, string requesterUserId, string requesterUsername);
     }
 }

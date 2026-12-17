@@ -125,6 +125,7 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
 
                 settings.DownloadClients.Lidarr.SearchNewRequests = lidarrSettings.SearchNewRequests;
                 settings.DownloadClients.Lidarr.MonitorNewRequests = lidarrSettings.MonitorNewRequests;
+                settings.DownloadClients.Lidarr.AutoTagRequesters = lidarrSettings.AutoTagRequesters;
 
                 settings.DownloadClients.Lidarr.UseSSL = lidarrSettings.UseSSL;
                 settings.DownloadClients.Lidarr.Version = lidarrSettings.Version;

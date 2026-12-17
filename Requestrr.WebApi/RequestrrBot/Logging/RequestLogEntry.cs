@@ -32,6 +32,9 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
         [JsonProperty("reason")]
         public string Reason { get; set; }
 
+        [JsonProperty("requestId", NullValueHandling = NullValueHandling.Ignore)]
+        public int? RequestId { get; set; }
+
         public RequestLogEntry()
         {
             Timestamp = DateTime.UtcNow;

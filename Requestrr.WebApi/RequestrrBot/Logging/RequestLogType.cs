@@ -16,6 +16,12 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
         TvShowNotificationSubscribed,
         MusicRequest,
         MusicRequestDenied,
-        MusicNotificationSubscribed
+        MusicNotificationSubscribed,
+        MovieRequestPending,
+        MovieRequestApproved,
+        MovieRequestDeclined,
+        TvShowRequestPending,
+        TvShowRequestApproved,
+        TvShowRequestDeclined
     }
 }

@@ -899,7 +899,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             return true;
         }
 
-        public async Task<MediaRequestStatus?> TryGetRequestStatusAsync(int requestId)
+        public async Task<JSONRequest> TryGetRequestAsync(int requestId)
         {
             var response = await HttpGetAsync($"{BaseURL}request/{requestId}");
             if (response.StatusCode == HttpStatusCode.NotFound)
@@ -910,8 +910,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             var content = await response.Content.ReadAsStringAsync();
             await response.ThrowIfNotSuccessfulAsync("OverseerrGetRequest failed", x => x.error);
 
-            var request = JsonConvert.DeserializeObject<JSONRequest>(content);
-            return request?.Status;
+            return JsonConvert.DeserializeObject<JSONRequest>(content);
         }
 
 
@@ -1387,6 +1386,12 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             public int StatusValue { get; set; }
 
             public MediaRequestStatus Status => (MediaRequestStatus)StatusValue;
+
+            [JsonProperty("type")]
+            public string Type { get; set; }
+
+            [JsonProperty("modifiedBy")]
+            public JSONUserResult ModifiedBy { get; set; }
 
             [JsonProperty("seasons")]
             public List<JSONTvSeason> Seasons { get; set; }

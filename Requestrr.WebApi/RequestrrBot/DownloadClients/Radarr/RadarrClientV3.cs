@@ -259,26 +259,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
 
             var jsonMovie = await SearchMovieByMovieDbId(int.Parse(movie.TheMovieDbId));
 
-            int[] tags = category.Tags;
-            if (RadarrSettings.AutoTagRequesters)
-            {
-                try
-                {
-                    tags = await RequesterTagHelper.GetTagsWithRequester(
-                        category.Tags,
-                        request.User.Username,
-                        BaseURL,
-                        async () => await GetTagsAsync(),
-                        async label => await CreateTagAsync(label),
-                        t => t.label,
-                        t => t.id,
-                        _logger);
-                }
-                catch (System.Exception ex)
-                {
-                    _logger.LogWarning(ex, $"Failed to create/resolve requester tag for user \"{request.User.Username}\", proceeding without user tag");
-                }
-            }
+            int[] tags = await GetTagsForRequestAsync(request, category);
 
             var response = await HttpPostAsync($"{BaseURL}/movie", JsonConvert.SerializeObject(new
             {
@@ -333,28 +314,9 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
                 throw new System.Exception($"An error occurred while requesting movie \"{movie.Title}\" from Radarr, could not find category with id {request.CategoryId}");
             }
 
-            int[] tags = category.Tags;
-            if (RadarrSettings.AutoTagRequesters)
-            {
-                try
-                {
-                    tags = await RequesterTagHelper.GetTagsWithRequester(
-                        category.Tags,
-                        request.User.Username,
-                        BaseURL,
-                        async () => await GetTagsAsync(),
-                        async label => await CreateTagAsync(label),
-                        t => t.label,
-                        t => t.id,
-                        _logger);
-                }
-                catch (System.Exception ex)
-                {
-                    _logger.LogWarning(ex, $"Failed to create/resolve requester tag for user \"{request.User.Username}\", proceeding without user tag");
-                }
-            }
+            int[] tags = await GetTagsForRequestAsync(request, category);
 
-            radarrMovie.tags = JToken.FromObject(tags);
+            radarrMovie.tags = JToken.FromObject(RequesterTagHelper.MergeWithExistingTags((JToken)radarrMovie.tags, tags));
             radarrMovie.qualityProfileId = category.ProfileId;
             radarrMovie.minimumAvailability = category.MinimumAvailability;
             radarrMovie.monitored = RadarrSettings.MonitorNewRequests;
@@ -453,6 +415,35 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
 
             var jsonResponse = await response.Content.ReadAsStringAsync();
             return JsonConvert.DeserializeObject<JSONMovie>(jsonResponse);
+        }
+
+        /// <summary>
+        /// Returns the category tags, plus the requester's tag when auto tagging is enabled
+        /// </summary>
+        private async Task<int[]> GetTagsForRequestAsync(MovieRequest request, RadarrCategory category)
+        {
+            if (!RadarrSettings.AutoTagRequesters)
+            {
+                return category.Tags;
+            }
+
+            try
+            {
+                return await RequesterTagHelper.GetTagsWithRequester(
+                    category.Tags,
+                    request.User.Username,
+                    BaseURL,
+                    async () => await GetTagsAsync(),
+                    async label => await CreateTagAsync(label),
+                    t => t.label,
+                    t => t.id,
+                    _logger);
+            }
+            catch (System.Exception ex)
+            {
+                _logger.LogWarning(ex, $"Failed to create/resolve requester tag for user \"{request.User.Username}\", proceeding without user tag");
+                return category.Tags;
+            }
         }
 
         private async Task<IList<JSONTag>> GetTagsAsync()

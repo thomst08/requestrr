@@ -10,6 +10,7 @@ namespace Requestrr.WebApi.Controllers.DownloadClients.Lidarr
 
         public bool SearchNewRequests { get; set; }
         public bool MonitorNewRequests { get; set; }
+        public bool AutoTagRequesters { get; set; }
     }
 
     public class LidarrSettingsCategory

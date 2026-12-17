@@ -192,6 +192,7 @@ namespace Requestrr.WebApi.Controllers.DownloadClients.Lidarr
                 Categories = model.Categories,
                 SearchNewRequests = model.SearchNewRequests,
                 MonitorNewRequests = model.MonitorNewRequests,
+                AutoTagRequesters = model.AutoTagRequesters,
                 UseSSL = model.UseSSL,
                 Version = model.Version
             };

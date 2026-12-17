@@ -168,6 +168,81 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
             await WriteLogEntryAsync(logEntry);
         }
 
+        public async Task LogMoviePendingAsync(string userId, string username, string movieTitle, int theMovieDbId, string category, int requestId)
+        {
+            var logEntry = new RequestLogEntry
+            {
+                UserId = userId,
+                Username = username,
+                LogType = RequestLogType.MovieRequestPending,
+                Title = movieTitle,
+                Details = $"TheMovieDb ID: {theMovieDbId}",
+                Category = category,
+                Success = true,
+                RequestId = requestId
+            };
+
+            await WriteLogEntryAsync(logEntry);
+        }
+
+        public async Task LogTvShowPendingAsync(string userId, string username, string tvShowTitle, int tvDbId, string seasons, string category, int requestId)
+        {
+            var logEntry = new RequestLogEntry
+            {
+                UserId = userId,
+                Username = username,
+                LogType = RequestLogType.TvShowRequestPending,
+                Title = tvShowTitle,
+                Details = $"TvDb ID: {tvDbId}, Seasons: {seasons}",
+                Category = category,
+                Success = true,
+                RequestId = requestId
+            };
+
+            await WriteLogEntryAsync(logEntry);
+        }
+
+        /// <summary>
+        /// Logs an approve/decline of a pending request, copying the details from its pending entry when one exists
+        /// </summary>
+        public async Task LogApprovalDecisionAsync(int requestId, bool approved, string decision, bool isMovie, string requesterUserId, string requesterUsername)
+        {
+            if (!_loggingSettingsProvider.Provide().Enabled)
+            {
+                return;
+            }
+
+            var requestLogs = ReadLogs().Where(l => l.RequestId == requestId).ToList();
+
+            // The live reaction handler and the Seerr sync can both see the same decision
+            if (requestLogs.Any(l => l.LogType is RequestLogType.MovieRequestApproved or RequestLogType.MovieRequestDeclined or RequestLogType.TvShowRequestApproved or RequestLogType.TvShowRequestDeclined))
+            {
+                return;
+            }
+
+            var pending = requestLogs.LastOrDefault(l => l.LogType is RequestLogType.MovieRequestPending or RequestLogType.TvShowRequestPending);
+            if (pending != null)
+            {
+                isMovie = pending.LogType == RequestLogType.MovieRequestPending;
+            }
+
+            var logEntry = new RequestLogEntry
+            {
+                UserId = pending?.UserId ?? requesterUserId,
+                Username = pending?.Username ?? requesterUsername,
+                LogType = isMovie
+                    ? (approved ? RequestLogType.MovieRequestApproved : RequestLogType.MovieRequestDeclined)
+                    : (approved ? RequestLogType.TvShowRequestApproved : RequestLogType.TvShowRequestDeclined),
+                Title = pending?.Title ?? $"Seerr request #{requestId}",
+                Details = string.IsNullOrWhiteSpace(pending?.Details) ? decision : $"{pending.Details}, {decision}",
+                Category = pending?.Category,
+                Success = approved,
+                RequestId = requestId
+            };
+
+            await WriteLogEntryAsync(logEntry);
+        }
+
         private async Task WriteLogEntryAsync(RequestLogEntry logEntry)
         {
             var settings = _loggingSettingsProvider.Provide();
@@ -303,6 +378,12 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
                 RequestLogType.MusicRequest => "🎵 Music Requested",
                 RequestLogType.MusicRequestDenied => "🚫 Music Request Denied",
                 RequestLogType.MusicNotificationSubscribed => "🔔 Music Notification Subscribed",
+                RequestLogType.MovieRequestPending => "⏳ Movie Request Pending Approval",
+                RequestLogType.MovieRequestApproved => "✅ Movie Request Approved",
+                RequestLogType.MovieRequestDeclined => "🚫 Movie Request Declined",
+                RequestLogType.TvShowRequestPending => "⏳ TV Show Request Pending Approval",
+                RequestLogType.TvShowRequestApproved => "✅ TV Show Request Approved",
+                RequestLogType.TvShowRequestDeclined => "🚫 TV Show Request Declined",
                 _ => "📝 Request Log"
             };
         }
@@ -311,8 +392,11 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
         {
             return logType switch
             {
-                RequestLogType.MovieRequest or RequestLogType.TvShowRequest or RequestLogType.MusicRequest => DiscordColor.Green,
-                RequestLogType.MovieRequestDenied or RequestLogType.TvShowRequestDenied or RequestLogType.MusicRequestDenied => DiscordColor.Red,
+                RequestLogType.MovieRequest or RequestLogType.TvShowRequest or RequestLogType.MusicRequest
+                    or RequestLogType.MovieRequestApproved or RequestLogType.TvShowRequestApproved => DiscordColor.Green,
+                RequestLogType.MovieRequestDenied or RequestLogType.TvShowRequestDenied or RequestLogType.MusicRequestDenied
+                    or RequestLogType.MovieRequestDeclined or RequestLogType.TvShowRequestDeclined => DiscordColor.Red,
+                RequestLogType.MovieRequestPending or RequestLogType.TvShowRequestPending => DiscordColor.Gold,
                 RequestLogType.MovieIssueReported or RequestLogType.TvShowIssueReported => DiscordColor.Orange,
                 RequestLogType.MovieNotificationSubscribed or RequestLogType.TvShowNotificationSubscribed or RequestLogType.MusicNotificationSubscribed => DiscordColor.Blue,
                 _ => DiscordColor.Gray

@@ -64,6 +64,8 @@ namespace Requestrr.WebApi.RequestrrBot
         private int _waitTimeout = 0;
         private static readonly Regex OverseerrRequestIdRegex = new Regex($"{Regex.Escape(DiscordConstants.OverseerrRequestIdMarker)}\\s*(\\d+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private readonly SemaphoreSlim _overseerrSyncGate = new SemaphoreSlim(1, 1);
+        private static readonly TimeSpan OverseerrApprovalSyncInterval = TimeSpan.FromMinutes(10);
+        private DateTime _lastOverseerrApprovalSyncAt = DateTime.UtcNow;
         private const string DefaultApprovalEmojiApprove = "✅";
         private const string DefaultApprovalEmojiDeny = "❌";
         private DateTime? _socketClosedAt = null;
@@ -150,6 +152,22 @@ namespace Requestrr.WebApi.RequestrrBot
                     {
                         _logger.LogError("Discord bot heartbeat has been stopped. Restarting!");
                         Environment.Exit(1);
+                    }
+
+                    if (_client != null && DateTime.UtcNow - _lastOverseerrApprovalSyncAt >= OverseerrApprovalSyncInterval)
+                    {
+                        _lastOverseerrApprovalSyncAt = DateTime.UtcNow;
+                        _ = Task.Run(async () =>
+                        {
+                            try
+                            {
+                                await SyncPendingOverseerrApprovalsAsync();
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.LogWarning(ex, "Error while running the periodic Overseerr approval sync.");
+                            }
+                        });
                     }
 
                     await Task.Delay(5000);
@@ -546,23 +564,7 @@ namespace Requestrr.WebApi.RequestrrBot
                     return;
                 }
 
-                var isAdmin = false;
-                try
-                {
-                    var guild = e.Guild ?? e.Channel?.Guild;
-                    if (guild != null)
-                    {
-                        var member = await guild.GetMemberAsync(e.User.Id);
-                        if (member?.Roles != null)
-                        {
-                            isAdmin = member.Roles.Any(x => _currentSettings.RequestApprovalAdminRoleIds.Contains(x.Id.ToString()));
-                        }
-                    }
-                }
-                catch
-                {
-                    isAdmin = false;
-                }
+                var isAdmin = await IsApprovalAdminAsync(e.Guild ?? e.Channel?.Guild, e.User.Id);
 
                 if (!isAdmin)
                 {
@@ -613,11 +615,11 @@ namespace Requestrr.WebApi.RequestrrBot
                 var emojiName = e.Emoji?.Name ?? string.Empty;
                 if (IsApproveEmoji(emojiName))
                 {
-                    await HandleOverseerrRequestDecisionAsync(message, requestId, true);
+                    await HandleOverseerrRequestDecisionAsync(message, requestId, true, e.User);
                 }
                 else if (IsDenyEmoji(emojiName))
                 {
-                    await HandleOverseerrRequestDecisionAsync(message, requestId, false);
+                    await HandleOverseerrRequestDecisionAsync(message, requestId, false, e.User);
                 }
             }
             catch (System.Exception ex)
@@ -626,14 +628,14 @@ namespace Requestrr.WebApi.RequestrrBot
             }
         }
 
-        private async Task HandleOverseerrRequestDecisionAsync(DiscordMessage message, int requestId, bool approved)
+        private async Task HandleOverseerrRequestDecisionAsync(DiscordMessage message, int requestId, bool approved, DiscordUser admin)
         {
             try
             {
-                var existingStatus = await TryGetOverseerrRequestStatusAsync(requestId);
-                if (existingStatus.HasValue && existingStatus.Value != OverseerrClient.MediaRequestStatus.PENDING)
+                var existingRequest = await TryGetOverseerrRequestAsync(requestId);
+                if (existingRequest != null && existingRequest.Status != OverseerrClient.MediaRequestStatus.PENDING)
                 {
-                    await UpdateMessagesFromExistingStatusAsync(message, requestId, existingStatus.Value);
+                    await UpdateMessagesFromExistingStatusAsync(message, requestId, existingRequest);
                     return;
                 }
 
@@ -647,6 +649,8 @@ namespace Requestrr.WebApi.RequestrrBot
                 }
 
                 var approvalRecord = _requestApprovalRepository.GetSnapshot(requestId);
+                await LogApprovalDecisionAsync(requestId, approved, $"via Discord ({admin.Username})", approvalRecord, existingRequest);
+
                 if (approvalRecord != null && approvalRecord.Messages.Any())
                 {
                     await UpdateApprovalMessagesAsync(approvalRecord, approved);
@@ -841,15 +845,15 @@ namespace Requestrr.WebApi.RequestrrBot
             {
                 try
                 {
-                    var status = await _overseerrClient.TryGetRequestStatusAsync(record.RequestId);
-                    if (!status.HasValue)
+                    var request = await _overseerrClient.TryGetRequestAsync(record.RequestId);
+                    if (request == null)
                     {
                         continue;
                     }
 
-                    if (status.Value == OverseerrClient.MediaRequestStatus.PENDING)
+                    if (request.Status == OverseerrClient.MediaRequestStatus.PENDING)
                     {
-                        var pendingDecision = await TryGetPendingDecisionFromMessagesAsync(record);
+                        var (pendingDecision, decidedBy) = await TryGetPendingDecisionFromMessagesAsync(record);
                         if (pendingDecision.HasValue)
                         {
                             if (pendingDecision.Value)
@@ -861,6 +865,7 @@ namespace Requestrr.WebApi.RequestrrBot
                                 await _overseerrClient.DeclineRequestAsync(record.RequestId);
                             }
 
+                            await LogApprovalDecisionAsync(record.RequestId, pendingDecision.Value, $"via Discord ({decidedBy})", record, request);
                             await UpdateApprovalMessagesAsync(record, pendingDecision.Value);
                             _requestApprovalRepository.Remove(record.RequestId);
                         }
@@ -868,7 +873,8 @@ namespace Requestrr.WebApi.RequestrrBot
                         continue;
                     }
 
-                    var approved = status.Value == OverseerrClient.MediaRequestStatus.APPROVED;
+                    var approved = request.Status == OverseerrClient.MediaRequestStatus.APPROVED;
+                    await LogApprovalDecisionAsync(record.RequestId, approved, GetSeerrDecidedBy(request), record, request);
                     if (record.Messages != null && record.Messages.Any())
                     {
                         await UpdateApprovalMessagesAsync(record, approved);
@@ -885,11 +891,11 @@ namespace Requestrr.WebApi.RequestrrBot
             _overseerrSyncGate.Release();
         }
 
-        private async Task<bool?> TryGetPendingDecisionFromMessagesAsync(RequestApprovalRecord record)
+        private async Task<(bool? Approved, string DecidedBy)> TryGetPendingDecisionFromMessagesAsync(RequestApprovalRecord record)
         {
             if (record?.Messages == null || !record.Messages.Any())
             {
-                return null;
+                return (null, null);
             }
 
             foreach (var messageRef in record.Messages.OrderByDescending(x => x.IsAdmin))
@@ -908,23 +914,23 @@ namespace Requestrr.WebApi.RequestrrBot
                         continue;
                     }
 
-                    var reactions = message.Reactions ?? Array.Empty<DiscordReaction>();
-                    var hasApprove = reactions.Any(x => IsApproveEmoji(x.Emoji?.Name ?? string.Empty) && x.Count > 0);
-                    var hasDeny = reactions.Any(x => IsDenyEmoji(x.Emoji?.Name ?? string.Empty) && x.Count > 0);
+                    // The bot reacts with both emojis itself, so only reactions from approval admins count
+                    var approvers = await GetAdminReactionUsernamesAsync(message, channel.Guild, IsApproveEmoji);
+                    var deniers = await GetAdminReactionUsernamesAsync(message, channel.Guild, IsDenyEmoji);
 
-                    if (hasApprove && hasDeny)
+                    if (approvers.Any() && deniers.Any())
                     {
-                        return null;
+                        return (null, null);
                     }
 
-                    if (hasApprove)
+                    if (approvers.Any())
                     {
-                        return true;
+                        return (true, string.Join(", ", approvers));
                     }
 
-                    if (hasDeny)
+                    if (deniers.Any())
                     {
-                        return false;
+                        return (false, string.Join(", ", deniers));
                     }
                 }
                 catch (Exception ex)
@@ -933,7 +939,66 @@ namespace Requestrr.WebApi.RequestrrBot
                 }
             }
 
-            return null;
+            return (null, null);
+        }
+
+        private async Task<List<string>> GetAdminReactionUsernamesAsync(DiscordMessage message, DiscordGuild guild, Func<string, bool> isEmoji)
+        {
+            var usernames = new List<string>();
+            var reaction = message.Reactions?.FirstOrDefault(x => isEmoji(x.Emoji?.Name ?? string.Empty));
+            if (reaction == null || guild == null)
+            {
+                return usernames;
+            }
+
+            var users = await message.GetReactionsAsync(reaction.Emoji, 100);
+            foreach (var user in users)
+            {
+                if (!user.IsBot && await IsApprovalAdminAsync(guild, user.Id))
+                {
+                    usernames.Add(user.Username);
+                }
+            }
+
+            return usernames;
+        }
+
+        private async Task<bool> IsApprovalAdminAsync(DiscordGuild guild, ulong userId)
+        {
+            if (guild == null || _currentSettings?.RequestApprovalAdminRoleIds == null || !_currentSettings.RequestApprovalAdminRoleIds.Any())
+            {
+                return false;
+            }
+
+            try
+            {
+                var member = await guild.GetMemberAsync(userId);
+                return member?.Roles != null && member.Roles.Any(x => _currentSettings.RequestApprovalAdminRoleIds.Contains(x.Id.ToString()));
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private async Task LogApprovalDecisionAsync(int requestId, bool approved, string decidedBy, RequestApprovalRecord record, OverseerrClient.JSONRequest request)
+        {
+            try
+            {
+                var decision = $"{(approved ? "Approved" : "Declined")} {decidedBy}";
+                var requesterUserId = record != null && record.RequesterUserId != 0 ? record.RequesterUserId.ToString() : string.Empty;
+                await _requestLogger.LogApprovalDecisionAsync(requestId, approved, decision, request?.Type != "tv", requesterUserId, record?.RequesterUsername ?? string.Empty);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"Error while logging the decision for Overseerr request {requestId}.");
+            }
+        }
+
+        private static string GetSeerrDecidedBy(OverseerrClient.JSONRequest request)
+        {
+            var name = request?.ModifiedBy?.DisplayName;
+            return string.IsNullOrWhiteSpace(name) ? "in Seerr" : $"in Seerr ({name})";
         }
 
         private void ScheduleOverseerrApprovalSyncRetries()
@@ -962,11 +1027,11 @@ namespace Requestrr.WebApi.RequestrrBot
             });
         }
 
-        private async Task<OverseerrClient.MediaRequestStatus?> TryGetOverseerrRequestStatusAsync(int requestId)
+        private async Task<OverseerrClient.JSONRequest> TryGetOverseerrRequestAsync(int requestId)
         {
             try
             {
-                return await _overseerrClient.TryGetRequestStatusAsync(requestId);
+                return await _overseerrClient.TryGetRequestAsync(requestId);
             }
             catch (Exception ex)
             {
@@ -975,10 +1040,11 @@ namespace Requestrr.WebApi.RequestrrBot
             }
         }
 
-        private async Task UpdateMessagesFromExistingStatusAsync(DiscordMessage message, int requestId, OverseerrClient.MediaRequestStatus status)
+        private async Task UpdateMessagesFromExistingStatusAsync(DiscordMessage message, int requestId, OverseerrClient.JSONRequest request)
         {
-            var approved = status == OverseerrClient.MediaRequestStatus.APPROVED;
+            var approved = request.Status == OverseerrClient.MediaRequestStatus.APPROVED;
             var approvalRecord = _requestApprovalRepository.GetSnapshot(requestId);
+            await LogApprovalDecisionAsync(requestId, approved, GetSeerrDecidedBy(request), approvalRecord, request);
             if (approvalRecord != null && approvalRecord.Messages.Any())
             {
                 await UpdateApprovalMessagesAsync(approvalRecord, approved);

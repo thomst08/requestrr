@@ -124,6 +124,7 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
             else if (result.IsPending && result.RequestId.HasValue)
             {
                 await _userInterface.DisplayRequestPendingAsync(movie, result.RequestId.Value);
+                await _requestLogger.LogMoviePendingAsync(_user.UserId, _user.Username, movie.Title, theMovieDbId, _categoryName, result.RequestId.Value);
             }
             else
             {

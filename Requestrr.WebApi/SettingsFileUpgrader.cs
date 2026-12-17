@@ -383,6 +383,18 @@ namespace Requestrr.WebApi
 
                 File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
             }
+
+
+            if (settingsJson.Version.ToString().Equals("2.1.6", StringComparison.InvariantCultureIgnoreCase))
+            {
+                settingsJson.Version = "2.1.7";
+
+                var lidarrObj = (JObject)settingsJson["DownloadClients"]["Lidarr"];
+                if (lidarrObj.Property("AutoTagRequesters") == null)
+                    lidarrObj.Add("AutoTagRequesters", false);
+
+                File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
+            }
         }
     }
 }

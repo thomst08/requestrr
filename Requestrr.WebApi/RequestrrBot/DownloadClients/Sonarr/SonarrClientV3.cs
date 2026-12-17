@@ -311,26 +311,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
             var jsonResponse = await response.Content.ReadAsStringAsync();
             var jsonTvShow = JsonConvert.DeserializeObject<IEnumerable<JSONTvShow>>(jsonResponse).First();
 
-            int[] tags = category.Tags;
-            if (SonarrSettings.AutoTagRequesters)
-            {
-                try
-                {
-                    tags = await RequesterTagHelper.GetTagsWithRequester(
-                        category.Tags,
-                        request.User.Username,
-                        BaseURL,
-                        async () => await GetTagsAsync(),
-                        async label => await CreateTagAsync(label),
-                        t => t.label,
-                        t => t.id,
-                        _logger);
-                }
-                catch (System.Exception ex)
-                {
-                    _logger.LogWarning(ex, $"Failed to create/resolve requester tag for user \"{request.User.Username}\", proceeding without user tag");
-                }
-            }
+            int[] tags = await GetTagsForRequestAsync(request, category);
 
             string seriesType = category.SeriesType;
 
@@ -408,28 +389,9 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
                 throw new System.Exception($"An error occurred while requesting tv show \"{tvShow.Title}\" from Sonarr, could not find category with id {request.CategoryId}");
             }
 
-            int[] tags = category.Tags;
-            if (SonarrSettings.AutoTagRequesters)
-            {
-                try
-                {
-                    tags = await RequesterTagHelper.GetTagsWithRequester(
-                        category.Tags,
-                        request.User.Username,
-                        BaseURL,
-                        async () => await GetTagsAsync(),
-                        async label => await CreateTagAsync(label),
-                        t => t.label,
-                        t => t.id,
-                        _logger);
-                }
-                catch (System.Exception ex)
-                {
-                    _logger.LogWarning(ex, $"Failed to create/resolve requester tag for user \"{request.User.Username}\", proceeding without user tag");
-                }
-            }
+            int[] tags = await GetTagsForRequestAsync(request, category);
 
-            sonarrSeries.tags = JToken.FromObject(tags);
+            sonarrSeries.tags = JToken.FromObject(RequesterTagHelper.MergeWithExistingTags((JToken)sonarrSeries.tags, tags));
             sonarrSeries.qualityProfileId = category.ProfileId;
             sonarrSeries.languageProfileId = category.LanguageId;
             sonarrSeries.monitored = SonarrSettings.MonitorNewRequests;
@@ -666,6 +628,35 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
         {
             var protocol = settings.UseSSL ? "https" : "http";
             return $"{protocol}://{settings.Hostname}:{settings.Port}{settings.BaseUrl}/api/v{settings.Version}";
+        }
+
+        /// <summary>
+        /// Returns the category tags, plus the requester's tag when auto tagging is enabled
+        /// </summary>
+        private async Task<int[]> GetTagsForRequestAsync(TvShowRequest request, SonarrCategory category)
+        {
+            if (!SonarrSettings.AutoTagRequesters)
+            {
+                return category.Tags;
+            }
+
+            try
+            {
+                return await RequesterTagHelper.GetTagsWithRequester(
+                    category.Tags,
+                    request.User.Username,
+                    BaseURL,
+                    async () => await GetTagsAsync(),
+                    async label => await CreateTagAsync(label),
+                    t => t.label,
+                    t => t.id,
+                    _logger);
+            }
+            catch (System.Exception ex)
+            {
+                _logger.LogWarning(ex, $"Failed to create/resolve requester tag for user \"{request.User.Username}\", proceeding without user tag");
+                return category.Tags;
+            }
         }
 
         private async Task<IList<JSONTag>> GetTagsAsync()

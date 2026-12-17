@@ -187,10 +187,16 @@ function Logs() {
     const typeMap = {
       "MovieRequest": { color: "success", text: "Movie Request" },
       "MovieRequestDenied": { color: "danger", text: "Movie Denied" },
+      "MovieRequestPending": { color: "primary", text: "Movie Pending" },
+      "MovieRequestApproved": { color: "success", text: "Movie Approved" },
+      "MovieRequestDeclined": { color: "danger", text: "Movie Declined" },
       "MovieIssueReported": { color: "warning", text: "Movie Issue" },
       "MovieNotificationSubscribed": { color: "info", text: "Movie Notification" },
       "TvShowRequest": { color: "success", text: "TV Request" },
       "TvShowRequestDenied": { color: "danger", text: "TV Denied" },
+      "TvShowRequestPending": { color: "primary", text: "TV Pending" },
+      "TvShowRequestApproved": { color: "success", text: "TV Approved" },
+      "TvShowRequestDeclined": { color: "danger", text: "TV Declined" },
       "TvShowIssueReported": { color: "warning", text: "TV Issue" },
       "TvShowNotificationSubscribed": { color: "info", text: "TV Notification" },
       "MusicRequest": { color: "success", text: "Music Request" },
@@ -453,8 +459,14 @@ function Logs() {
                         <option value="">All Types</option>
                         <option value="MovieRequest">Movie Requests</option>
                         <option value="MovieRequestDenied">Movie Denied</option>
+                        <option value="MovieRequestPending">Movie Pending</option>
+                        <option value="MovieRequestApproved">Movie Approved</option>
+                        <option value="MovieRequestDeclined">Movie Declined</option>
                         <option value="TvShowRequest">TV Show Requests</option>
                         <option value="TvShowRequestDenied">TV Show Denied</option>
+                        <option value="TvShowRequestPending">TV Show Pending</option>
+                        <option value="TvShowRequestApproved">TV Show Approved</option>
+                        <option value="TvShowRequestDeclined">TV Show Declined</option>
                         <option value="MovieIssueReported">Movie Issues</option>
                         <option value="TvShowIssueReported">TV Show Issues</option>
                         <option value="MovieNotificationSubscribed">Movie Notifications</option>

@@ -486,7 +486,8 @@ export function saveLidarrClient(saveModel) {
                 'Categories': state.music.lidarr.categories,
                 "Version": saveModel.lidarr.version,
                 'SearchNewRequests': saveModel.lidarr.searchNewRequests,
-                'MonitorNewRequests': saveModel.lidarr.monitorNewRequests
+                'MonitorNewRequests': saveModel.lidarr.monitorNewRequests,
+                'AutoTagRequesters': saveModel.lidarr.autoTagRequesters
             })
         })
             .then(data => data.json())
@@ -502,6 +503,7 @@ export function saveLidarrClient(saveModel) {
                         categories: state.music.lidarr.categories,
                         searchNewRequests: saveModel.lidarr.searchNewRequests,
                         monitorNewRequests: saveModel.lidarr.monitorNewRequests,
+                        autoTagRequesters: saveModel.lidarr.autoTagRequesters,
                         version: saveModel.lidarr.version
                     };
 

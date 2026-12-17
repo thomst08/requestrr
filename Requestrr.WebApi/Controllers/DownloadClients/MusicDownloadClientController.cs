@@ -109,6 +109,7 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
                     UseSSL = _downloadClientsSettings.Lidarr.UseSSL,
                     SearchNewRequests = _downloadClientsSettings.Lidarr.SearchNewRequests,
                     MonitorNewRequests = _downloadClientsSettings.Lidarr.MonitorNewRequests,
+                    AutoTagRequesters = _downloadClientsSettings.Lidarr.AutoTagRequesters,
                     Version = _downloadClientsSettings.Lidarr.Version
                 },
                 OtherCategories = otherCategories.ToArray()

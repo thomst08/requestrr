@@ -18,6 +18,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr
                 Categories = settings.DownloadClients.Lidarr.Categories.ToObject<LidarrCategory[]>(),
                 SearchNewRequests = settings.DownloadClients.Lidarr.SearchNewRequests,
                 MonitorNewRequests = settings.DownloadClients.Lidarr.MonitorNewRequests,
+                AutoTagRequesters = settings.DownloadClients.Lidarr.AutoTagRequesters != null ? (bool)settings.DownloadClients.Lidarr.AutoTagRequesters : false,
                 UseSSL = (bool)settings.DownloadClients.Lidarr.UseSSL,
                 Version = settings.DownloadClients.Lidarr.Version
             };

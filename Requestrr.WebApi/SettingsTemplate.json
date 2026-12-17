@@ -45,6 +45,7 @@
       ],
       "SearchNewRequests": true,
       "MonitorNewRequests": true,
+      "AutoTagRequesters": false,
       "UseSSL": false,
       "Version": "1"
     },

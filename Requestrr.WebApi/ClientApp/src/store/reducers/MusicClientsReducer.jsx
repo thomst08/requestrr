@@ -15,6 +15,7 @@ export default function MusicClientsReducer(state = {}, action) {
                 categories: action.payload.lidarr.categories,
                 searchNewRequests: action.payload.lidarr.searchNewRequests,
                 monitorNewRequests: action.payload.lidarr.monitorNewRequests,
+                autoTagRequesters: action.payload.lidarr.autoTagRequesters,
                 version: action.payload.lidarr.version,
                 isLoadingPaths: false,
                 hasLoadedPaths: false,

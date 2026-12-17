@@ -25,16 +25,6 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
         {
             _loggingSettingsProvider = loggingSettingsProvider;
             _logger = logger;
-
-            if (!Directory.Exists(LogDirectory))
-            {
-                Directory.CreateDirectory(LogDirectory);
-            }
-
-            if (!File.Exists(LogFilePath))
-            {
-                File.WriteAllText(LogFilePath, "[]");
-            }
         }
 
         public void SetDiscordClient(DiscordClient client)
@@ -302,6 +292,8 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
                     Converters = new List<JsonConverter> { new Newtonsoft.Json.Converters.StringEnumConverter() }
                 };
                 var json = JsonConvert.SerializeObject(logs, serializerSettings);
+                // Only created once something is logged, and recreated if it was deleted while running
+                Directory.CreateDirectory(LogDirectory);
                 await File.WriteAllTextAsync(LogFilePath, json);
             }
             finally

@@ -68,14 +68,20 @@ namespace Requestrr.WebApi.Controllers.Logging
             var cutoffDate = DateTime.UtcNow.AddDays(-days);
             var recentLogs = logs.Where(l => l.Timestamp >= cutoffDate).ToList();
 
+            var movieRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequest || l.LogType == RequestLogType.MovieRequestApproved);
+            var tvShowRequests = recentLogs.Count(l => l.LogType == RequestLogType.TvShowRequest || l.LogType == RequestLogType.TvShowRequestApproved);
+            var musicRequests = recentLogs.Count(l => l.LogType == RequestLogType.MusicRequest);
+            var deniedRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequestDenied || l.LogType == RequestLogType.TvShowRequestDenied || l.LogType == RequestLogType.MusicRequestDenied
+                || l.LogType == RequestLogType.MovieRequestDeclined || l.LogType == RequestLogType.TvShowRequestDeclined);
+
             var stats = new
             {
-                totalRequests = recentLogs.Count,
-                movieRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequest || l.LogType == RequestLogType.MovieRequestApproved),
-                tvShowRequests = recentLogs.Count(l => l.LogType == RequestLogType.TvShowRequest || l.LogType == RequestLogType.TvShowRequestApproved),
-                musicRequests = recentLogs.Count(l => l.LogType == RequestLogType.MusicRequest),
-                deniedRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequestDenied || l.LogType == RequestLogType.TvShowRequestDenied || l.LogType == RequestLogType.MusicRequestDenied
-                    || l.LogType == RequestLogType.MovieRequestDeclined || l.LogType == RequestLogType.TvShowRequestDeclined),
+                // Only finished requests count, so a pending request that is later approved is not counted twice
+                totalRequests = movieRequests + tvShowRequests + musicRequests + deniedRequests,
+                movieRequests,
+                tvShowRequests,
+                musicRequests,
+                deniedRequests,
                 issuesReported = recentLogs.Count(l => l.LogType == RequestLogType.MovieIssueReported || l.LogType == RequestLogType.TvShowIssueReported),
                 topUsers = recentLogs
                     .GroupBy(l => new { l.UserId, l.Username })

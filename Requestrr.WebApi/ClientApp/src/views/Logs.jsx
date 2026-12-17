@@ -523,7 +523,7 @@ function Logs() {
                         </td>
                         <td>{getLogTypeBadge(log.logType)}</td>
                         <td className="font-weight-bold">{log.title}</td>
-                        <td>
+                        <td className="text-wrap" style={{ minWidth: '200px' }}>
                           <small className="text-muted">{log.details}</small>
                         </td>
                         <td>

@@ -35,6 +35,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
                 RequestApprovalAdminChannelIds = settings.ChatClients.Discord.RequestApprovalAdminChannelIds.ToObject<string[]>() ?? Array.Empty<string>(),
                 RequestApprovalAdminChannelAllRequests = settings.ChatClients.Discord.RequestApprovalAdminChannelAllRequests ?? null,
                 RequestApprovalDeleteAdminMessages = settings.ChatClients.Discord.RequestApprovalDeleteAdminMessages != null ? (bool)settings.ChatClients.Discord.RequestApprovalDeleteAdminMessages : false,
+                RequestApprovalEnabled = settings.ChatClients.Discord.RequestApprovalEnabled != null ? (bool)settings.ChatClients.Discord.RequestApprovalEnabled : false,
                 RequestApprovalEmojiApprove = settings.ChatClients.Discord.RequestApprovalEmojiApprove,
                 RequestApprovalEmojiDeny = settings.ChatClients.Discord.RequestApprovalEmojiDeny,
                 RequestApprovalEnable = settings.ChatClients.Discord.RequestApprovalEnable ?? false,

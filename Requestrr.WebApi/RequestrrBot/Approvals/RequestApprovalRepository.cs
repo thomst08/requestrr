@@ -48,6 +48,7 @@ namespace Requestrr.WebApi.RequestrrBot.Approvals
                     record = new RequestApprovalRecord
                     {
                         RequestId = requestId,
+                        CreatedAt = DateTime.UtcNow,
                         RequesterUsername = requesterUsername ?? string.Empty,
                         RequesterUserId = requesterUserId
                     };
@@ -73,6 +74,29 @@ namespace Requestrr.WebApi.RequestrrBot.Approvals
                 }
 
                 _records[requestId] = record;
+                SaveToFile();
+            }
+        }
+
+        /// <summary>
+        /// Removes records created more than the given time ago
+        /// </summary>
+        public void RemoveOlderThan(TimeSpan age)
+        {
+            lock (_lock)
+            {
+                var cutoff = DateTime.UtcNow - age;
+                var expired = _records.Values.Where(x => x.CreatedAt < cutoff).Select(x => x.RequestId).ToList();
+                if (expired.Count == 0)
+                {
+                    return;
+                }
+
+                foreach (var requestId in expired)
+                {
+                    _records.Remove(requestId);
+                }
+
                 SaveToFile();
             }
         }
@@ -104,7 +128,20 @@ namespace Requestrr.WebApi.RequestrrBot.Approvals
                     {
                         var json = File.ReadAllText(path);
                         var records = JsonConvert.DeserializeObject<List<RequestApprovalRecord>>(json) ?? new List<RequestApprovalRecord>();
+
+                        // Records saved before CreatedAt existed start their age from now, saved so a restart doesn't reset it
+                        var undated = records.Where(x => x.CreatedAt == default).ToList();
+                        foreach (var record in undated)
+                        {
+                            record.CreatedAt = DateTime.UtcNow;
+                        }
+
                         _records = records.ToDictionary(x => x.RequestId, x => x);
+
+                        if (undated.Any())
+                        {
+                            SaveToFile();
+                        }
                     }
                     else
                     {
@@ -139,6 +176,7 @@ namespace Requestrr.WebApi.RequestrrBot.Approvals
         public int RequestId { get; set; }
         public string RequesterUsername { get; set; } = string.Empty;
         public ulong RequesterUserId { get; set; }
+        public DateTime CreatedAt { get; set; }
         public List<RequestApprovalMessageReference> Messages { get; set; } = new List<RequestApprovalMessageReference>();
 
         public RequestApprovalRecord Clone()
@@ -148,6 +186,7 @@ namespace Requestrr.WebApi.RequestrrBot.Approvals
                     RequestId = RequestId,
                     RequesterUsername = RequesterUsername,
                     RequesterUserId = RequesterUserId,
+                    CreatedAt = CreatedAt,
                 Messages = Messages.Select(x => new RequestApprovalMessageReference
                 {
                     ChannelId = x.ChannelId,

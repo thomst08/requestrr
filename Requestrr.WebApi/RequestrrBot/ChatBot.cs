@@ -65,6 +65,7 @@ namespace Requestrr.WebApi.RequestrrBot
         private static readonly Regex OverseerrRequestIdRegex = new Regex($"{Regex.Escape(DiscordConstants.OverseerrRequestIdMarker)}\\s*(\\d+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private readonly SemaphoreSlim _overseerrSyncGate = new SemaphoreSlim(1, 1);
         private static readonly TimeSpan OverseerrApprovalSyncInterval = TimeSpan.FromMinutes(10);
+        private static readonly TimeSpan ApprovalRecordRetention = TimeSpan.FromDays(7);
         private DateTime _lastOverseerrApprovalSyncAt = DateTime.UtcNow;
         private const string DefaultApprovalEmojiApprove = "✅";
         private const string DefaultApprovalEmojiDeny = "❌";
@@ -559,7 +560,7 @@ namespace Requestrr.WebApi.RequestrrBot
                     return;
                 }
 
-                if (_currentSettings.RequestApprovalAdminRoleIds == null || !_currentSettings.RequestApprovalAdminRoleIds.Any())
+                if (!_currentSettings.RequestApprovalEnabled || _currentSettings.RequestApprovalAdminRoleIds == null || !_currentSettings.RequestApprovalAdminRoleIds.Any())
                 {
                     return;
                 }
@@ -827,6 +828,13 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private async Task SyncPendingOverseerrApprovalsAsync()
         {
+            if (!_currentSettings.RequestApprovalEnabled)
+            {
+                // No syncing while approvals are off, old records are only kept for a while in case it is turned back on
+                _requestApprovalRepository.RemoveOlderThan(ApprovalRecordRetention);
+                return;
+            }
+
             if (_currentSettings.MovieDownloadClient != DownloadClient.Overseerr && _currentSettings.TvShowDownloadClient != DownloadClient.Overseerr)
             {
                 return;

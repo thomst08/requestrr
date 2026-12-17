@@ -278,7 +278,9 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             var settings = _settingsProvider.Provide();
             var approveEmoji = string.IsNullOrWhiteSpace(settings.RequestApprovalEmojiApprove) ? "✅" : settings.RequestApprovalEmojiApprove.Trim();
             var denyEmoji = string.IsNullOrWhiteSpace(settings.RequestApprovalEmojiDeny) ? "❌" : settings.RequestApprovalEmojiDeny.Trim();
-            var message = settings.AutomaticallyPurgeCommandMessages
+            // Without request approval there is nothing to react to, so leave out the approve/deny instructions
+            var useSilentMessage = settings.AutomaticallyPurgeCommandMessages || !settings.RequestApprovalEnabled;
+            var message = useSilentMessage
                 ? Language.Current.DiscordCommandMovieRequestPendingSilent.ReplaceTokens(movie, new Dictionary<string, string>
                 {
                     { LanguageTokens.ApproveEmoji, approveEmoji },
@@ -301,6 +303,11 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
 
             await _interactionContext.EditOriginalResponseAsync(builder);
             var originalMessage = await _interactionContext.GetOriginalResponseAsync();
+            if (!settings.RequestApprovalEnabled)
+            {
+                return;
+            }
+
             var isDirectMessage = originalMessage.Channel != null && originalMessage.Channel.Type == ChannelType.Private;
             _approvalRepository.AddMessage(requestId, _interactionContext.User.Username, _interactionContext.User.Id, originalMessage.ChannelId, originalMessage.Id, false, isDirectMessage);
             if (!settings.AutomaticallyPurgeCommandMessages)
@@ -410,7 +417,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
         private async Task SendAdminRequestMessageAsync(Movie movie, DiscordEmbed baseEmbed, string statusMessage)
         {
             var settings = _settingsProvider.Provide();
-            if (!settings.RequestApprovalAdminChannelAllRequests || settings.RequestApprovalAdminChannelIds == null || !settings.RequestApprovalAdminChannelIds.Any())
+            if (!settings.RequestApprovalEnabled || !settings.RequestApprovalAdminChannelAllRequests || settings.RequestApprovalAdminChannelIds == null || !settings.RequestApprovalAdminChannelIds.Any())
             {
                 return;
             }

@@ -60,13 +60,19 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             return embedBuilder.Build();
         }
 
-        public async Task DisplayMultiSeasonSelectionAsync(TvShowRequest request, TvShow tvShow, TvSeason[] tvSeasons)
+        public async Task DisplayMultiSeasonSelectionAsync(TvShowRequest request, TvShow tvShow, TvSeason[] tvSeasons, int page = 0)
         {
             var embed = GenerateTvShowDetailsAsync(tvShow);
-            var options = tvSeasons.Select(x => new DiscordSelectComponentOption(GetFormattedSeasonName(tvShow, x), $"{request.CategoryId}/{tvShow.TheTvDbId.ToString()}/{x.SeasonNumber.ToString()}")).ToList();
+            var valuePrefix = $"{request.CategoryId}/{tvShow.TheTvDbId}";
+
+            //"All seasons" is pinned to the top of the first page, other seasons are listed newest to oldest
+            var pinnedOptions = tvSeasons.OfType<AllTvSeasons>().Select(x => new DiscordSelectComponentOption(GetFormattedSeasonName(tvShow, x), $"{valuePrefix}/{x.SeasonNumber}")).ToList();
+            var seasonOptions = tvSeasons.Where(x => !(x is AllTvSeasons)).OrderByDescending(x => x.SeasonNumber).Select(x => new DiscordSelectComponentOption(GetFormattedSeasonName(tvShow, x), $"{valuePrefix}/{x.SeasonNumber}")).ToList();
+            var options = DiscordSelectPager.GetPage(pinnedOptions, seasonOptions, page, x => $"{valuePrefix}/{DiscordSelectPager.PageValuePrefix}{x}");
+
             var seasonSelector = new DiscordSelectComponent($"TSS/{_interactionContext.User.Id}/{request.CategoryId}", LimitStringSize(Language.Current.DiscordCommandTvRequestHelpSeasonsDropdown), options);
 
-            var builder = (await AddPreviousDropdownsAsync(tvShow, new DiscordWebhookBuilder().AddEmbed(embed))).AddComponents(seasonSelector).WithContent(Language.Current.DiscordCommandTvRequestHelpSeasons);
+            var builder = (await AddPreviousDropdownsAsync(tvShow, new DiscordWebhookBuilder().AddEmbed(embed), false)).AddComponents(seasonSelector).WithContent(Language.Current.DiscordCommandTvRequestHelpSeasons);
             await _interactionContext.EditOriginalResponseAsync(builder);
         }
 
@@ -245,7 +251,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
         /// <param name="seasonNumber">Season number being reported</param>
         /// <param name="episodeNumber">Episode number being reported</param>
         /// <returns></returns>
-        public async Task DisplayTvShowIssueDetailsAsync(TvShowRequest request, TvShow tvShow, string issue, int? seasonNumber, int? episodeNumber)
+        public async Task DisplayTvShowIssueDetailsAsync(TvShowRequest request, TvShow tvShow, string issue, int? seasonNumber, int? episodeNumber, int? seasonPage = null, int? episodePage = null)
         {
             //Validate that the TV issue searcher is not null
             if (_tvShowIssue == null)
@@ -270,11 +276,11 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             var selectedEpisodeNumber = episodeNumber ?? -1;
             var issueValue = string.IsNullOrWhiteSpace(issue) ? "0" : issue;
 
-            var seasonOptions = BuildIssueSeasonOptions(tvShow, selectedSeasonNumber);
+            var seasonOptions = BuildIssueSeasonOptions(tvShow, selectedSeasonNumber, seasonPage);
             if (seasonOptions.Any())
             {
                 var seasonSelect = new DiscordSelectComponent(
-                    $"TIRSS/{_interactionContext.User.Id}/{request.CategoryId}/{tvShow.TheTvDbId}/{issueValue}/{selectedEpisodeNumber}",
+                    $"TIRSS/{_interactionContext.User.Id}/{request.CategoryId}/{tvShow.TheTvDbId}/{issueValue}/{selectedEpisodeNumber}/{selectedSeasonNumber}",
                     LimitStringSize(Language.Current.DiscordCommandTvRequestHelpSeasonsDropdown),
                     seasonOptions
                 );
@@ -283,11 +289,11 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
 
             if (selectedSeasonNumber > 0)
             {
-                var episodeOptions = BuildIssueEpisodeOptions(tvShow, selectedSeasonNumber, selectedEpisodeNumber);
+                var episodeOptions = BuildIssueEpisodeOptions(tvShow, selectedSeasonNumber, selectedEpisodeNumber, episodePage);
                 if (episodeOptions.Any())
                 {
                     var episodeSelect = new DiscordSelectComponent(
-                        $"TIRSE/{_interactionContext.User.Id}/{request.CategoryId}/{tvShow.TheTvDbId}/{issueValue}/{selectedSeasonNumber}",
+                        $"TIRSE/{_interactionContext.User.Id}/{request.CategoryId}/{tvShow.TheTvDbId}/{issueValue}/{selectedSeasonNumber}/{selectedEpisodeNumber}",
                         LimitStringSize(Language.Current.DiscordCommandTvIssueHelpEpisodesDropdown),
                         episodeOptions
                     );
@@ -524,7 +530,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             }
         }
 
-        private async Task<DiscordWebhookBuilder> AddPreviousDropdownsAsync(TvShow tvShow, DiscordWebhookBuilder builder)
+        private async Task<DiscordWebhookBuilder> AddPreviousDropdownsAsync(TvShow tvShow, DiscordWebhookBuilder builder, bool keepSeasonSelector = true)
         {
             var selectors = (await _interactionContext.GetOriginalResponseAsync()).FilterComponents<DiscordSelectComponent>();
             DiscordSelectComponent previousTvSelector = selectors.FirstOrDefault(x => x.CustomId.StartsWith("TRS", true, null));
@@ -537,7 +543,7 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
 
             DiscordSelectComponent previousSeasonSelector = selectors.FirstOrDefault(x => x.CustomId.StartsWith("TSS", true, null));
 
-            if (previousSeasonSelector != null)
+            if (keepSeasonSelector && previousSeasonSelector != null)
             {
                 if (!tvShow.AllSeasonsAvailable() && previousSeasonSelector != null && previousSeasonSelector.Options.Any(x => x.Value.Contains(tvShow.TheTvDbId.ToString(), StringComparison.OrdinalIgnoreCase)))
                 {
@@ -546,7 +552,12 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
                         var newOptions = tvShow.Seasons.Select(x => new DiscordSelectComponentOption(GetFormattedSeasonName(tvShow, x), $"{tvShow.TheTvDbId.ToString()}/{x.SeasonNumber.ToString()}")).ToDictionary(x => x.Value, x => x);
                         var oldOptions = previousSeasonSelector.Options;
 
-                        var currentOptions = oldOptions.Select(x => new DiscordSelectComponentOption(newOptions.ContainsKey(x.Value) ? LimitStringSize(newOptions[x.Value].Label) : LimitStringSize(x.Label), x.Value)).ToList();
+                        //Option values start with the category id, so match on the "{tvDbId}/{seasonNumber}" end of the value
+                        var currentOptions = oldOptions.Select(x =>
+                        {
+                            var key = string.Join("/", x.Value.Split("/").TakeLast(2));
+                            return new DiscordSelectComponentOption(newOptions.ContainsKey(key) ? LimitStringSize(newOptions[key].Label) : LimitStringSize(x.Label), x.Value);
+                        }).ToList();
 
                         string defaultSelectedValue = currentOptions.First().Label;
 
@@ -681,27 +692,35 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
             return selector.Options.Any(x => x.Value.Split("/").Length == 2);
         }
 
-        private List<DiscordSelectComponentOption> BuildIssueSeasonOptions(TvShow tvShow, int selectedSeasonNumber)
+        private List<DiscordSelectComponentOption> BuildIssueSeasonOptions(TvShow tvShow, int selectedSeasonNumber, int? page)
         {
-            var options = new List<DiscordSelectComponentOption>();
             var seasons = tvShow.Seasons ?? Array.Empty<TvSeason>();
+            var allSeasons = seasons.FirstOrDefault(x => x.SeasonNumber == 0);
 
-            if (!seasons.Any(x => x.SeasonNumber == 0))
+            //"All seasons" is pinned to the top of the first page, other seasons are listed newest to oldest
+            var pinnedOptions = new List<DiscordSelectComponentOption>
             {
-                options.Add(new DiscordSelectComponentOption(LimitStringSize(Language.Current.DiscordEmbedTvAllSeasons), "0", null, selectedSeasonNumber == 0));
-            }
+                new DiscordSelectComponentOption(
+                    allSeasons != null ? GetFormattedSeasonName(tvShow, allSeasons) : LimitStringSize(Language.Current.DiscordEmbedTvAllSeasons),
+                    "0",
+                    null,
+                    selectedSeasonNumber == 0
+                )
+            };
 
-            options.AddRange(seasons.Select(x => new DiscordSelectComponentOption(
+            var pagedSeasons = seasons.Where(x => x.SeasonNumber != 0).OrderByDescending(x => x.SeasonNumber).ToList();
+            var seasonOptions = pagedSeasons.Select(x => new DiscordSelectComponentOption(
                 GetFormattedSeasonName(tvShow, x),
                 x.SeasonNumber.ToString(),
                 null,
                 x.SeasonNumber == selectedSeasonNumber
-            )));
+            )).ToList();
 
-            return options;
+            var selectedPage = page ?? DiscordSelectPager.GetPageOfIndex(pinnedOptions.Count, seasonOptions.Count, pagedSeasons.FindIndex(x => x.SeasonNumber == selectedSeasonNumber));
+            return DiscordSelectPager.GetPage(pinnedOptions, seasonOptions, selectedPage, x => $"{DiscordSelectPager.PageValuePrefix}{x}");
         }
 
-        private List<DiscordSelectComponentOption> BuildIssueEpisodeOptions(TvShow tvShow, int selectedSeasonNumber, int selectedEpisodeNumber)
+        private List<DiscordSelectComponentOption> BuildIssueEpisodeOptions(TvShow tvShow, int selectedSeasonNumber, int selectedEpisodeNumber, int? page)
         {
             var seasons = tvShow.Seasons ?? Array.Empty<TvSeason>();
             var season = seasons.FirstOrDefault(x => x.SeasonNumber == selectedSeasonNumber);
@@ -712,17 +731,18 @@ namespace Requestrr.WebApi.RequestrrBot.ChatClients.Discord
                 return new List<DiscordSelectComponentOption>();
             }
 
-            var options = new List<DiscordSelectComponentOption>
+            var pinnedOptions = new List<DiscordSelectComponentOption>
             {
                 new DiscordSelectComponentOption(LimitStringSize(Language.Current.DiscordCommandTvIssueHelpEpisodesFullSeason), "0", null, selectedEpisodeNumber <= 0)
             };
 
-            foreach (var episode in episodes.OrderBy(x => x.EpisodeNumber).Take(24))
-            {
-                options.Add(new DiscordSelectComponentOption($"Episode {episode.EpisodeNumber}", episode.EpisodeNumber.ToString(), null, episode.EpisodeNumber == selectedEpisodeNumber));
-            }
+            var orderedEpisodes = episodes.OrderBy(x => x.EpisodeNumber).ToList();
+            var episodeOptions = orderedEpisodes
+                .Select(x => new DiscordSelectComponentOption($"Episode {x.EpisodeNumber}", x.EpisodeNumber.ToString(), null, x.EpisodeNumber == selectedEpisodeNumber))
+                .ToList();
 
-            return options;
+            var selectedPage = page ?? DiscordSelectPager.GetPageOfIndex(pinnedOptions.Count, episodeOptions.Count, orderedEpisodes.FindIndex(x => x.EpisodeNumber == selectedEpisodeNumber));
+            return DiscordSelectPager.GetPage(pinnedOptions, episodeOptions, selectedPage, x => $"{DiscordSelectPager.PageValuePrefix}{x}");
         }
 
         private string GetIssueLocationSuffix(int? seasonNumber, int? episodeNumber)

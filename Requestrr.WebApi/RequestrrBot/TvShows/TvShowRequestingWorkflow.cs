@@ -152,6 +152,12 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             }
         }
 
+        public async Task HandleSeasonPageAsync(int tvDbId, int page)
+        {
+            var tvShow = await GetTvShowAsync(tvDbId);
+            await _userInterface.DisplayMultiSeasonSelectionAsync(new TvShowRequest(_user, _categoryId, _categoryName), tvShow, GetAvailableTvShowSeasonsBasedOnRestrictions(tvShow), page);
+        }
+
         public async Task HandleSeasonSelectionAsync(int tvDbId, int seasonNumber)
         {
             var tvShow = await GetTvShowAsync(tvDbId);
@@ -211,19 +217,12 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
 
             if (tvShow.IsMultiSeasons())
             {
-                if (_settings.Restrictions == TvShowsRestrictions.AllSeasons || tvShow.Seasons.Length <= 24)
+                tvShow.Seasons = tvShow.Seasons.Prepend(new AllTvSeasons
                 {
-                    tvShow.Seasons = tvShow.Seasons.Prepend(new AllTvSeasons
-                    {
-                        SeasonNumber = 0,
-                        IsAvailable = false,
-                        IsRequested = RequestedState.None,
-                    }).ToArray();
-                }
-                else
-                {
-                    tvShow.Seasons = tvShow.Seasons.TakeLast(25).ToArray();
-                }
+                    SeasonNumber = 0,
+                    IsAvailable = false,
+                    IsRequested = RequestedState.None,
+                }).ToArray();
             }
 
             return tvShow;

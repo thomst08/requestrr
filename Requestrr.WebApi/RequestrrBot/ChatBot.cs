@@ -1233,10 +1233,18 @@ namespace Requestrr.WebApi.RequestrrBot
                     var splitValues = e.Values.Single().Split("/");
                     var categoryId = int.Parse(splitValues[0]);
                     var tvDbId = int.Parse(splitValues[1]);
-                    var seasonNumber = int.Parse(splitValues[2]);
+                    var page = DiscordSelectPager.ParsePageValue(splitValues[2]);
 
-                    await CreateTvShowRequestWorkFlow(e, categoryId)
-                        .HandleSeasonSelectionAsync(tvDbId, seasonNumber);
+                    if (page != null)
+                    {
+                        await CreateTvShowRequestWorkFlow(e, categoryId)
+                            .HandleSeasonPageAsync(tvDbId, page.Value);
+                    }
+                    else
+                    {
+                        await CreateTvShowRequestWorkFlow(e, categoryId)
+                            .HandleSeasonSelectionAsync(tvDbId, int.Parse(splitValues[2]));
+                    }
                 }
             }
             else if (e.Id.ToLower().StartsWith("trc"))
@@ -1268,7 +1276,12 @@ namespace Requestrr.WebApi.RequestrrBot
                     var tvShow = values[3];
                     var issue = values.Length > 4 ? values[4] : string.Empty;
                     var episodeNumber = values.Length > 5 ? int.Parse(values[5]) : -1;
-                    var seasonNumber = int.Parse(e.Values.Single());
+                    var seasonPage = DiscordSelectPager.ParsePageValue(e.Values.Single());
+
+                    //A page link keeps the season already selected, which is stored at the end of the id
+                    var seasonNumber = seasonPage != null
+                        ? (values.Length > 6 ? int.Parse(values[6]) : 0)
+                        : int.Parse(e.Values.Single());
 
                     if (issue == "0")
                     {
@@ -1281,7 +1294,7 @@ namespace Requestrr.WebApi.RequestrrBot
                     }
 
                     await CreateTvShowIssueWorkFlow(e, int.Parse(category))
-                        .HandleIssueTvSelectionAsync(int.Parse(tvShow), issue, seasonNumber, episodeNumber);
+                        .HandleIssueTvSelectionAsync(int.Parse(tvShow), issue, seasonNumber, episodeNumber, seasonPage);
                 }
             }
             else if (e.Id.ToLower().StartsWith("tirse"))
@@ -1293,7 +1306,12 @@ namespace Requestrr.WebApi.RequestrrBot
                     var tvShow = values[3];
                     var issue = values.Length > 4 ? values[4] : string.Empty;
                     var seasonNumber = values.Length > 5 ? int.Parse(values[5]) : 0;
-                    var episodeNumber = int.Parse(e.Values.Single());
+                    var episodePage = DiscordSelectPager.ParsePageValue(e.Values.Single());
+
+                    //A page link keeps the episode already selected, which is stored at the end of the id
+                    var episodeNumber = episodePage != null
+                        ? (values.Length > 6 ? int.Parse(values[6]) : -1)
+                        : int.Parse(e.Values.Single());
 
                     if (issue == "0")
                     {
@@ -1306,7 +1324,7 @@ namespace Requestrr.WebApi.RequestrrBot
                     }
 
                     await CreateTvShowIssueWorkFlow(e, int.Parse(category))
-                        .HandleIssueTvSelectionAsync(int.Parse(tvShow), issue, seasonNumber, episodeNumber);
+                        .HandleIssueTvSelectionAsync(int.Parse(tvShow), issue, seasonNumber, episodeNumber, null, episodePage);
                 }
             }
             else if (e.Id.ToLower().StartsWith("tirs"))

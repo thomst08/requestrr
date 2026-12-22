@@ -126,6 +126,8 @@
   "Discord.Command.Tv.Issue.Select": "Please select the TV Show and the issue under this message.",
   "Discord.Command.Tv.Issue.Help.Episodes.Dropdown": "Select an episode here",
   "Discord.Command.Tv.Issue.Help.Episodes.FullSeason": "Full season",
+  "Discord.Select.PreviousPage": "◀ Previous page",
+  "Discord.Select.NextPage": "Next page ▶",
   "Discord.Command.Tv.Issue.Success": "Your issue for **[TvShowTitle]** was sent successfully!",
   "Discord.Command.Tv.Issue.Failed": "Your issue for **[TvShowTitle]** failed to submit!",
   "Discord.Command.Issue.Name": "issue",

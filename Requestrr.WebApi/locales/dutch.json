@@ -126,6 +126,8 @@
   "Discord.Command.Tv.Issue.Select": "Selecteer hieronder de tv‑serie en het probleem.",
   "Discord.Command.Tv.Issue.Help.Episodes.Dropdown": "Selecteer hier een aflevering",
   "Discord.Command.Tv.Issue.Help.Episodes.FullSeason": "Volledig seizoen",
+  "Discord.Select.PreviousPage": "◀ Vorige pagina",
+  "Discord.Select.NextPage": "Volgende pagina ▶",
   "Discord.Command.Tv.Issue.Success": "Je probleemmelding voor **[TvShowTitle]** is succesvol verzonden!",
   "Discord.Command.Tv.Issue.Failed": "Het indienen van je probleemmelding voor **[TvShowTitle]** is mislukt!",
   "Discord.Command.Issue.Name": "probleem",

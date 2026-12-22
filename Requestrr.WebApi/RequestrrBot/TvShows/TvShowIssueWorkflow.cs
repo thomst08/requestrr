@@ -147,19 +147,12 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
 
             if (tvShow.IsMultiSeasons())
             {
-                if (_settings.Restrictions == TvShowsRestrictions.AllSeasons || tvShow.Seasons.Length <= 24)
+                tvShow.Seasons = tvShow.Seasons.Prepend(new AllTvSeasons
                 {
-                    tvShow.Seasons = tvShow.Seasons.Prepend(new AllTvSeasons
-                    {
-                        SeasonNumber = 0,
-                        IsAvailable = false,
-                        IsRequested = RequestedState.None,
-                    }).ToArray();
-                }
-                else
-                {
-                    tvShow.Seasons = tvShow.Seasons.TakeLast(25).ToArray();
-                }
+                    SeasonNumber = 0,
+                    IsAvailable = false,
+                    IsRequested = RequestedState.None,
+                }).ToArray();
             }
 
             return tvShow;
@@ -175,11 +168,11 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
         /// <param name="seasonNumber">Season number being reported</param>
         /// <param name="episodeNumber">Episode number being reported</param>
         /// <returns></returns>
-        public async Task HandleIssueTvSelectionAsync(int theTvDbId, string issue = "", int? seasonNumber = null, int? episodeNumber = null)
+        public async Task HandleIssueTvSelectionAsync(int theTvDbId, string issue = "", int? seasonNumber = null, int? episodeNumber = null, int? seasonPage = null, int? episodePage = null)
         {
             var tvShow = await GetTvShowAsync(theTvDbId);
             tvShow = await EnsureSeasonEpisodesAsync(tvShow, seasonNumber);
-            await HandleIssueTvSelectionAsync(tvShow, issue, seasonNumber, episodeNumber);
+            await HandleIssueTvSelectionAsync(tvShow, issue, seasonNumber, episodeNumber, seasonPage, episodePage);
         }
 
 
@@ -191,9 +184,9 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
         /// <param name="seasonNumber">Season number being reported</param>
         /// <param name="episodeNumber">Episode number being reported</param>
         /// <returns></returns>
-        private async Task HandleIssueTvSelectionAsync(TvShow tvShow, string issue = "", int? seasonNumber = null, int? episodeNumber = null)
+        private async Task HandleIssueTvSelectionAsync(TvShow tvShow, string issue = "", int? seasonNumber = null, int? episodeNumber = null, int? seasonPage = null, int? episodePage = null)
         {
-            await _userInterface.DisplayTvShowIssueDetailsAsync(new TvShowRequest(_user, _categoryId, _categoryName), tvShow, issue, seasonNumber, episodeNumber);
+            await _userInterface.DisplayTvShowIssueDetailsAsync(new TvShowRequest(_user, _categoryId, _categoryName), tvShow, issue, seasonNumber, episodeNumber, seasonPage, episodePage);
         }
 
 

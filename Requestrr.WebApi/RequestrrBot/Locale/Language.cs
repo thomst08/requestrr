@@ -57,6 +57,12 @@ namespace Requestrr.WebApi.RequestrrBot.Locale
         [JsonProperty("Discord.Command.Tv.Issue.Help.Episodes.FullSeason")]
         public string DiscordCommandTvIssueHelpEpisodesFullSeason { get; set; }
 
+        [JsonProperty("Discord.Select.PreviousPage")]
+        public string DiscordSelectPreviousPage { get; set; }
+
+        [JsonProperty("Discord.Select.NextPage")]
+        public string DiscordSelectNextPage { get; set; }
+
         [JsonProperty("Discord.Command.MissingRoles")]
         public string DiscordCommandMissingRoles { get; set; }
 

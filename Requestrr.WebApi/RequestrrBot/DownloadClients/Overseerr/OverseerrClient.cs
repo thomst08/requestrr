@@ -1428,8 +1428,17 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             [JsonProperty("modifiedBy")]
             public JSONUserResult ModifiedBy { get; set; }
 
+            [JsonProperty("media")]
+            public JSONRequestMedia Media { get; set; }
+
             [JsonProperty("seasons")]
             public List<JSONTvSeason> Seasons { get; set; }
+        }
+
+        public class JSONRequestMedia
+        {
+            [JsonProperty("tmdbId")]
+            public int? TmdbId { get; set; }
         }
 
         public class MediaInfo

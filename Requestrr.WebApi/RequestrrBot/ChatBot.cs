@@ -650,7 +650,7 @@ namespace Requestrr.WebApi.RequestrrBot
                 }
 
                 var approvalRecord = _requestApprovalRepository.GetSnapshot(requestId);
-                await LogApprovalDecisionAsync(requestId, approved, $"via Discord ({admin.Username})", approvalRecord, existingRequest);
+                await HandleApprovalDecisionAsync(requestId, approved, $"via Discord ({admin.Username})", approvalRecord, existingRequest);
 
                 if (approvalRecord != null && approvalRecord.Messages.Any())
                 {
@@ -887,7 +887,7 @@ namespace Requestrr.WebApi.RequestrrBot
                                 await _overseerrClient.DeclineRequestAsync(record.RequestId);
                             }
 
-                            await LogApprovalDecisionAsync(record.RequestId, pendingDecision.Value, $"via Discord ({decidedBy})", record, request);
+                            await HandleApprovalDecisionAsync(record.RequestId, pendingDecision.Value, $"via Discord ({decidedBy})", record, request);
                             await UpdateApprovalMessagesAsync(record, pendingDecision.Value);
                             _requestApprovalRepository.Remove(record.RequestId);
                         }
@@ -896,7 +896,7 @@ namespace Requestrr.WebApi.RequestrrBot
                     }
 
                     var approved = request.Status == OverseerrClient.MediaRequestStatus.APPROVED;
-                    await LogApprovalDecisionAsync(record.RequestId, approved, GetSeerrDecidedBy(request), record, request);
+                    await HandleApprovalDecisionAsync(record.RequestId, approved, GetSeerrDecidedBy(request), record, request);
                     if (record.Messages != null && record.Messages.Any())
                     {
                         await UpdateApprovalMessagesAsync(record, approved);
@@ -1003,6 +1003,58 @@ namespace Requestrr.WebApi.RequestrrBot
             }
         }
 
+        private async Task HandleApprovalDecisionAsync(int requestId, bool approved, string decidedBy, RequestApprovalRecord record, OverseerrClient.JSONRequest request)
+        {
+            await LogApprovalDecisionAsync(requestId, approved, decidedBy, record, request);
+
+            if (!approved)
+            {
+                await RemoveDeclinedNotificationsAsync(requestId, record, request);
+            }
+        }
+
+        /// <summary>
+        /// Requesters are added to the notifications while their request is pending, so they are removed again when it is declined
+        /// </summary>
+        private async Task RemoveDeclinedNotificationsAsync(int requestId, RequestApprovalRecord record, OverseerrClient.JSONRequest request)
+        {
+            try
+            {
+                request ??= await TryGetOverseerrRequestAsync(requestId);
+
+                if (record == null || record.RequesterUserId == 0 || request?.Media?.TmdbId == null)
+                {
+                    return;
+                }
+
+                // The request is loaded before the bot declines it, so it can still be pending here. Seerr also has statuses for approved requests that are completed or failed.
+                if (request.Status != OverseerrClient.MediaRequestStatus.PENDING && request.Status != OverseerrClient.MediaRequestStatus.DECLINED)
+                {
+                    return;
+                }
+
+                var userId = record.RequesterUserId.ToString();
+                var tmdbId = request.Media.TmdbId.Value;
+
+                // Other download clients can save notifications under a different type of ID
+                if (request.Type == "tv" && _currentSettings.TvShowDownloadClient == DownloadClient.Overseerr)
+                {
+                    foreach (var season in request.Seasons ?? new List<OverseerrClient.JSONTvSeason>())
+                    {
+                        _tvShowNotificationRepository.RemoveSeasonNotification(new SeasonNotification(userId, tmdbId, season.SeasonNumber));
+                    }
+                }
+                else if (request.Type != "tv" && _currentSettings.MovieDownloadClient == DownloadClient.Overseerr)
+                {
+                    _movieNotificationRepository.RemoveNotification(userId, tmdbId);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"Error while removing the notifications for declined Overseerr request {requestId}.");
+            }
+        }
+
         private async Task LogApprovalDecisionAsync(int requestId, bool approved, string decidedBy, RequestApprovalRecord record, OverseerrClient.JSONRequest request)
         {
             try
@@ -1066,7 +1118,7 @@ namespace Requestrr.WebApi.RequestrrBot
         {
             var approved = request.Status == OverseerrClient.MediaRequestStatus.APPROVED;
             var approvalRecord = _requestApprovalRepository.GetSnapshot(requestId);
-            await LogApprovalDecisionAsync(requestId, approved, GetSeerrDecidedBy(request), approvalRecord, request);
+            await HandleApprovalDecisionAsync(requestId, approved, GetSeerrDecidedBy(request), approvalRecord, request);
             if (approvalRecord != null && approvalRecord.Messages.Any())
             {
                 await UpdateApprovalMessagesAsync(approvalRecord, approved);

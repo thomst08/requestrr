@@ -123,6 +123,8 @@ namespace Requestrr.WebApi.RequestrrBot.Movies
             }
             else if (result.IsPending && result.RequestId.HasValue)
             {
+                //Added before the messages are sent, so a quick decline can remove it again
+                await _notificationWorkflow.NotifyForNewRequestAsync(_user.UserId, movie);
                 await _userInterface.DisplayRequestPendingAsync(movie, result.RequestId.Value);
                 await _requestLogger.LogMoviePendingAsync(_user.UserId, _user.Username, movie.Title, theMovieDbId, _categoryName, result.RequestId.Value);
             }

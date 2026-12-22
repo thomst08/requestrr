@@ -49,19 +49,24 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows.SeasonsRequestWorkflows
             }
             else if (result.IsPending && result.RequestId.HasValue)
             {
+                //Added before the messages are sent, so a quick decline can remove it again
+                await NotifyForNewRequestAsync(request, tvShow);
                 await _userInterface.DisplayRequestPendingForSeasonAsync(tvShow, selectedSeason, result.RequestId.Value);
                 await _requestLogger.LogTvShowPendingAsync(request.User.UserId, request.User.Username, tvShow.Title, tvShow.TheTvDbId, "All Seasons", request.CategoryName, result.RequestId.Value);
             }
             else
             {
                 await _userInterface.DisplayRequestSuccessForSeasonAsync(tvShow, selectedSeason);
-
-                foreach (var season in tvShow.Seasons.OfType<NormalTvSeason>().Where(x => !x.IsAvailable))
-                {
-                    await _tvShowNotificationWorkflow.NotifyForNewRequestAsync(request.User.UserId, tvShow, season);
-                }
-
+                await NotifyForNewRequestAsync(request, tvShow);
                 await _requestLogger.LogTvShowRequestAsync(request.User.UserId, request.User.Username, tvShow.Title, tvShow.TheTvDbId, "All Seasons", request.CategoryName, true);
+            }
+        }
+
+        private async Task NotifyForNewRequestAsync(TvShowRequest request, TvShow tvShow)
+        {
+            foreach (var season in tvShow.Seasons.OfType<NormalTvSeason>().Where(x => !x.IsAvailable))
+            {
+                await _tvShowNotificationWorkflow.NotifyForNewRequestAsync(request.User.UserId, tvShow, season);
             }
         }
     }

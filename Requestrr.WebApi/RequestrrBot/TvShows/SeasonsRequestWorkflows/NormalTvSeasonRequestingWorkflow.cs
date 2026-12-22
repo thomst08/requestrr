@@ -48,6 +48,8 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows.SeasonsRequestWorkflows
             }
             else if (result.IsPending && result.RequestId.HasValue)
             {
+                //Added before the messages are sent, so a quick decline can remove it again
+                await _tvShowNotificationWorkflow.NotifyForNewRequestAsync(request.User.UserId, tvShow, selectedSeason);
                 await _userInterface.DisplayRequestPendingForSeasonAsync(tvShow, selectedSeason, result.RequestId.Value);
                 await _requestLogger.LogTvShowPendingAsync(request.User.UserId, request.User.Username, tvShow.Title, tvShow.TheTvDbId, $"Season {selectedSeason.SeasonNumber}", request.CategoryName, result.RequestId.Value);
             }

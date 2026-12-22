@@ -1422,6 +1422,11 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
 
             public MediaRequestStatus Status => (MediaRequestStatus)StatusValue;
 
+            /// <summary>
+            /// Seerr changes an approved request to failed or completed later on, so every decided request that was not declined was approved
+            /// </summary>
+            public bool WasApproved => Status != MediaRequestStatus.PENDING && Status != MediaRequestStatus.DECLINED;
+
             [JsonProperty("type")]
             public string Type { get; set; }
 

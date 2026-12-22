@@ -895,7 +895,7 @@ namespace Requestrr.WebApi.RequestrrBot
                         continue;
                     }
 
-                    var approved = request.Status == OverseerrClient.MediaRequestStatus.APPROVED;
+                    var approved = request.WasApproved;
                     await HandleApprovalDecisionAsync(record.RequestId, approved, GetSeerrDecidedBy(request), record, request);
                     if (record.Messages != null && record.Messages.Any())
                     {
@@ -1027,12 +1027,6 @@ namespace Requestrr.WebApi.RequestrrBot
                     return;
                 }
 
-                // The request is loaded before the bot declines it, so it can still be pending here. Seerr also has statuses for approved requests that are completed or failed.
-                if (request.Status != OverseerrClient.MediaRequestStatus.PENDING && request.Status != OverseerrClient.MediaRequestStatus.DECLINED)
-                {
-                    return;
-                }
-
                 var userId = record.RequesterUserId.ToString();
                 var tmdbId = request.Media.TmdbId.Value;
 
@@ -1116,7 +1110,7 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private async Task UpdateMessagesFromExistingStatusAsync(DiscordMessage message, int requestId, OverseerrClient.JSONRequest request)
         {
-            var approved = request.Status == OverseerrClient.MediaRequestStatus.APPROVED;
+            var approved = request.WasApproved;
             var approvalRecord = _requestApprovalRepository.GetSnapshot(requestId);
             await HandleApprovalDecisionAsync(requestId, approved, GetSeerrDecidedBy(request), approvalRecord, request);
             if (approvalRecord != null && approvalRecord.Messages.Any())

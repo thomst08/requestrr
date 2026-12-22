@@ -88,7 +88,6 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
                 GetTvShowClient<ITvShowRequester>(settings),
                 new DiscordTvShowUserInterface(interaction, _settingsProvider, _approvalRepository, issueSearcher),
                 CreateMovieNotificationWorkflow(interaction, settings, GetTvShowClient<ITvShowSearcher>(settings)),
-                _tvShowsSettingsProvider.Provide(),
                 _requestLogger);
         }
         

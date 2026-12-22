@@ -18,7 +18,6 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
         private readonly ITvShowRequester _requester;
         private readonly ITvShowUserInterface _userInterface;
         private readonly ITvShowNotificationWorkflow _tvShowNotificationWorkflow;
-        private readonly TvShowsSettings _settings;
         private readonly IRequestLogger _requestLogger;
 
         public TvShowIssueWorkflow(
@@ -29,7 +28,6 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             ITvShowRequester requester,
             ITvShowUserInterface userInterface,
             ITvShowNotificationWorkflow tvShowNotificationWorkflow,
-            TvShowsSettings settings,
             IRequestLogger requestLogger)
         {
             _user = user;
@@ -39,7 +37,6 @@ namespace Requestrr.WebApi.RequestrrBot.TvShows
             _requester = requester;
             _userInterface = userInterface;
             _tvShowNotificationWorkflow = tvShowNotificationWorkflow;
-            _settings = settings;
             _requestLogger = requestLogger;
         }
         

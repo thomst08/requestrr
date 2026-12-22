@@ -15,7 +15,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
         private readonly IMovieNotifier _notifier;
         private readonly ILogger _logger;
         private readonly MovieNotificationsRepository _notificationRequestRepository;
-        private readonly FailedLookupTracker _failedLookupTracker = new FailedLookupTracker("Movies");
+        private readonly TitleTracker _titleTracker = new TitleTracker("Movies");
         private Task _notificationTask = null;
         private CancellationTokenSource _tokenSource = new CancellationTokenSource();
 
@@ -42,12 +42,18 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                     try
                     {
                         currentRequests = _notificationRequestRepository.GetAllMovieNotifications();
-                        var failedMovieIds = new HashSet<int>();
-                        var availableMovies = await _movieSearcher.SearchAvailableMoviesAsync(new HashSet<int>(currentRequests.Keys), failedMovieIds, _tokenSource.Token);
+                        var lookup = _titleTracker.StartLookup();
+                        var availableMovies = await _movieSearcher.SearchAvailableMoviesAsync(new HashSet<int>(currentRequests.Keys), lookup, _tokenSource.Token);
 
-                        foreach (var movieId in _failedLookupTracker.GetExpired(currentRequests.Keys, failedMovieIds, DateTime.UtcNow))
+                        foreach (var changedId in lookup.ChangedIds)
                         {
-                            _logger.LogWarning($"Removing notifications for movie with TMDB ID {movieId} for {currentRequests[movieId].Count} user(s), as it could not be looked up for {FailedLookupTracker.MaxFailedDays} days.");
+                            _logger.LogWarning($"The TMDB ID of a movie with notifications was changed from {changedId.Key} to {changedId.Value}, moving its notifications.");
+                            _notificationRequestRepository.ChangeMovieId(changedId.Key, changedId.Value);
+                        }
+
+                        foreach (var movieId in _titleTracker.CompleteLookup(currentRequests.Keys, lookup, DateTime.UtcNow))
+                        {
+                            _logger.LogWarning($"Removing notifications for movie with TMDB ID {movieId} for {currentRequests[movieId].Count} user(s), as it could not be looked up for {TitleTracker.MaxFailedDays} days.");
 
                             foreach (var userId in currentRequests[movieId])
                             {

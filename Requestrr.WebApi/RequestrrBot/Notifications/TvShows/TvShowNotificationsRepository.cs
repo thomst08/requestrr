@@ -71,6 +71,24 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
             }
         }
 
+        public void ChangeTvShowId(int oldTvShowId, int newTvShowId)
+        {
+            lock (_lock)
+            {
+                foreach (var notification in _notifications.Where(x => x.TvShowId == oldTvShowId).ToArray())
+                {
+                    _notifications.Remove(notification);
+
+                    if (notification is FutureSeasonsNotification)
+                        _notifications.Add(new FutureSeasonsNotification(notification.UserId, newTvShowId, notification.SeasonNumber));
+                    else
+                        _notifications.Add(new SeasonNotification(notification.UserId, newTvShowId, notification.SeasonNumber));
+                }
+
+                WriteTvShowsNotifications();
+            }
+        }
+
         public bool HasSeasonNotification(string userId, int tvShowId, TvSeason tvSeason)
         {
             var hasNotification = false;

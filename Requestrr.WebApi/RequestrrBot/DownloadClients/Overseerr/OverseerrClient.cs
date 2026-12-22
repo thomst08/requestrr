@@ -12,6 +12,7 @@ using Newtonsoft.Json.Linq;
 using Requestrr.WebApi.Extensions;
 using Requestrr.WebApi.RequestrrBot.Locale;
 using Requestrr.WebApi.RequestrrBot.Movies;
+using Requestrr.WebApi.RequestrrBot.Notifications;
 using Requestrr.WebApi.RequestrrBot.TvShows;
 
 namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
@@ -206,12 +207,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             return sonarrServiceSettings;
         }
 
-        Task<Dictionary<int, Movie>> IMovieSearcher.SearchAvailableMoviesAsync(HashSet<int> movieIds, CancellationToken token)
-        {
-            return ((IMovieSearcher)this).SearchAvailableMoviesAsync(movieIds, new HashSet<int>(), token);
-        }
-
-        async Task<Dictionary<int, Movie>> IMovieSearcher.SearchAvailableMoviesAsync(HashSet<int> movieIds, ISet<int> failedMovieIds, CancellationToken token)
+        async Task<Dictionary<int, Movie>> IMovieSearcher.SearchAvailableMoviesAsync(HashSet<int> movieIds, TitleLookup lookup, CancellationToken token)
         {
             try
             {
@@ -222,6 +218,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                     try
                     {
                         var movie = await SearchMovieAsync(new MovieRequest(null, int.MinValue), movieId);
+                        lookup.FoundTitles[movieId] = new TrackedTitle { Id = movieId };
 
                         if (movie.Available)
                         {
@@ -233,7 +230,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                         _logger.LogError(ex, $"An error occurred while getting availability for a specific movie with TMDB ID {movieId} from Overseer: " + ex.Message);
 
                         if (IsFailedLookup(ex))
-                            failedMovieIds.Add(movieId);
+                            lookup.FailedIds.Add(movieId);
 
                         //Overseerr answered, so only this movie has a problem and the others can still be checked
                         if (!IsConnectionError(ex))
@@ -252,12 +249,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             }
         }
 
-        Task<IReadOnlyList<TvShow>> ITvShowSearcher.GetTvShowDetailsAsync(HashSet<int> tvShowIds, CancellationToken token)
-        {
-            return ((ITvShowSearcher)this).GetTvShowDetailsAsync(tvShowIds, new HashSet<int>(), token);
-        }
-
-        async Task<IReadOnlyList<TvShow>> ITvShowSearcher.GetTvShowDetailsAsync(HashSet<int> tvShowIds, ISet<int> failedTvShowIds, CancellationToken token)
+        async Task<IReadOnlyList<TvShow>> ITvShowSearcher.GetTvShowDetailsAsync(HashSet<int> tvShowIds, TitleLookup lookup, CancellationToken token)
         {
             try
             {
@@ -268,6 +260,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                     try
                     {
                         var show = await GetTvShowDetailsAsync(new TvShowRequest(null, int.MinValue, string.Empty), showId);
+                        lookup.FoundTitles[showId] = new TrackedTitle { Id = showId };
                         tvShows.Add(show);
                     }
                     catch (System.Exception ex)
@@ -275,7 +268,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                         _logger.LogError(ex, $"An error occurred while getting availability for a specific tv show with TMDB ID {showId} from Overseer: " + ex.Message);
 
                         if (IsFailedLookup(ex))
-                            failedTvShowIds.Add(showId);
+                            lookup.FailedIds.Add(showId);
 
                         //Overseerr answered, so only this tv show has a problem and the others can still be checked
                         if (!IsConnectionError(ex))

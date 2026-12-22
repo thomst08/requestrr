@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Requestrr.WebApi.RequestrrBot.TvShows;
+using Requestrr.WebApi.RequestrrBot.Notifications;
 
 namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
 {
@@ -125,9 +126,9 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
             return CreateInstance<ITvShowSearcher>().GetTvShowDetailsAsync(request, theTvDbId);
         }
 
-        public Task<IReadOnlyList<TvShow>> GetTvShowDetailsAsync(HashSet<int> theTvDbIds, CancellationToken token)
+        public Task<IReadOnlyList<TvShow>> GetTvShowDetailsAsync(HashSet<int> theTvDbIds, TitleLookup lookup, CancellationToken token)
         {
-            return CreateInstance<ITvShowSearcher>().GetTvShowDetailsAsync(theTvDbIds, token);
+            return CreateInstance<ITvShowSearcher>().GetTvShowDetailsAsync(theTvDbIds, lookup, token);
         }
 
         public Task<TvShowRequestResult> RequestTvShowAsync(TvShowRequest request, TvShow tvShow, TvSeason season)

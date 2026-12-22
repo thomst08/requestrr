@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Requestrr.WebApi.Extensions;
 using Requestrr.WebApi.RequestrrBot.TvShows;
+using Requestrr.WebApi.RequestrrBot.Notifications;
 using static Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr.SonarrClient;
 
 namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
@@ -229,7 +230,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
             throw new System.Exception("An error occurred while searching for tv show details with Sonarr");
         }
 
-        public async Task<IReadOnlyList<TvShow>> GetTvShowDetailsAsync(HashSet<int> theTvDbIds, CancellationToken token)
+        public async Task<IReadOnlyList<TvShow>> GetTvShowDetailsAsync(HashSet<int> theTvDbIds, TitleLookup lookup, CancellationToken token)
         {
             try
             {
@@ -240,6 +241,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
                     try
                     {
                         var series = await FindSeriesInSonarrAsync(tvDbId);
+                        await lookup.AddResultAsync(tvDbId, ConvertToTrackedTitle(series), async x => ConvertToTrackedTitle(await GetSeriesBySonarrIdAsync(x)));
 
                         if (series != null && series.id != null && series.id > 0)
                         {
@@ -479,6 +481,24 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
             }
 
             return series;
+        }
+
+        private async Task<JSONTvShow> GetSeriesBySonarrIdAsync(string sonarrId)
+        {
+            var response = await HttpGetAsync($"{BaseURL}/series/{sonarrId}");
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return null;
+
+            await response.ThrowIfNotSuccessfulAsync("SonarrSerieGet failed", x => x.error);
+
+            var jsonResponse = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<JSONTvShow>(jsonResponse);
+        }
+
+        private static TrackedTitle ConvertToTrackedTitle(JSONTvShow title)
+        {
+            return title?.id > 0 ? new TrackedTitle { Id = title.tvdbId ?? 0, ClientId = title.id.ToString(), ImdbId = title.imdbId, Title = title.title } : null;
         }
 
         private async Task<JSONTvShow> SearchSerieByTvDbIdAsync(int tvDbId)
@@ -747,6 +767,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
             public List<JSONSeason> seasons { get; set; }
             public int year { get; set; }
             public int? tvdbId { get; set; }
+            public string imdbId { get; set; }
             public string titleSlug { get; set; }
 
             public bool ExistsInSonarr()

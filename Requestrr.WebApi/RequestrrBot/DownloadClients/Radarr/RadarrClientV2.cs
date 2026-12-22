@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Requestrr.WebApi.Extensions;
 using Requestrr.WebApi.RequestrrBot.Movies;
+using Requestrr.WebApi.RequestrrBot.Notifications;
 using static Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr.RadarrClient;
 
 namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
@@ -192,7 +193,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
             return TheMovieDb.GetMovieDetailsAsync(_httpClientFactory.CreateClient(), theMovieDbId, _logger);
         }
 
-        public async Task<Dictionary<int, Movie>> SearchAvailableMoviesAsync(HashSet<int> theMovieDbIds, System.Threading.CancellationToken token)
+        public async Task<Dictionary<int, Movie>> SearchAvailableMoviesAsync(HashSet<int> theMovieDbIds, TitleLookup lookup, System.Threading.CancellationToken token)
         {
             try
             {
@@ -216,6 +217,14 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
                     }
 
                     convertedMovies.Add(Convert(movie));
+                }
+
+                foreach (var movieDbId in theMovieDbIds)
+                {
+                    await lookup.AddResultAsync(
+                        movieDbId,
+                        ConvertToTrackedTitle(jsonMovies.FirstOrDefault(x => x.tmdbId == movieDbId)),
+                        x => Task.FromResult(ConvertToTrackedTitle(jsonMovies.FirstOrDefault(m => m.id?.ToString() == x))));
                 }
 
                 return convertedMovies.Where(x => x.Available).ToDictionary(x => int.Parse(x.TheMovieDbId), x => x);
@@ -349,6 +358,11 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
             }
         }
 
+        private static TrackedTitle ConvertToTrackedTitle(JSONMovie title)
+        {
+            return title?.id > 0 ? new TrackedTitle { Id = title.tmdbId, ClientId = title.id.ToString(), ImdbId = title.imdbId, Title = title.title } : null;
+        }
+
         private Movie Convert(JSONMovie jsonMovie)
         {
             var isDownloaded = jsonMovie.downloaded.HasValue ? jsonMovie.downloaded.Value : jsonMovie.movieFile != null;
@@ -463,6 +477,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
             public int year { get; set; }
             public bool monitored { get; set; }
             public int tmdbId { get; set; }
+            public string imdbId { get; set; }
             public string titleSlug { get; set; }
             public JSONMovieFile movieFile { get; set; }
         }

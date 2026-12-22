@@ -134,26 +134,26 @@ namespace Requestrr.WebApi.RequestrrBot
 
 
         /// <summary>
-        /// Reads the failed lookups of a media type, files from older versions do not have any
+        /// Reads what is remembered about the titles of a media type, files from older versions do not have any
         /// </summary>
-        public static FailedLookup[] ReadFailedLookups(string mediaType)
+        public static TrackedTitle[] ReadTrackedTitles(string mediaType)
         {
             var notifications = (JObject)Read();
 
             lock (_lock)
             {
-                return notifications["FailedLookups"]?[mediaType]?.ToObject<FailedLookup[]>() ?? Array.Empty<FailedLookup>();
+                return notifications["TrackedTitles"]?[mediaType]?.ToObject<TrackedTitle[]>() ?? Array.Empty<TrackedTitle>();
             }
         }
 
-        public static void WriteFailedLookups(string mediaType, FailedLookup[] failedLookups)
+        public static void WriteTrackedTitles(string mediaType, TrackedTitle[] trackedTitles)
         {
             var notifications = (JObject)Read();
 
             lock (_lock)
             {
-                notifications["FailedLookups"] ??= new JObject();
-                notifications["FailedLookups"][mediaType] = JToken.FromObject(failedLookups);
+                notifications["TrackedTitles"] ??= new JObject();
+                notifications["TrackedTitles"][mediaType] = JToken.FromObject(trackedTitles);
                 _hasChanged = true;
             }
         }

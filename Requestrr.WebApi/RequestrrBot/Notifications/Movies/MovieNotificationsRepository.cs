@@ -66,6 +66,20 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
             }
         }
 
+        public void ChangeMovieId(int oldMovieId, int newMovieId)
+        {
+            lock (_lock)
+            {
+                foreach (var notification in _notifications.Where(x => x.MovieId == oldMovieId).ToArray())
+                {
+                    _notifications.Remove(notification);
+                    _notifications.Add(new Notification(notification.UserId, newMovieId));
+                }
+
+                NotificationsFile.WriteMovies(_notifications.GroupBy(x => x.UserId).ToDictionary(x => x.Key, x => x.Select(n => n.MovieId).ToArray()));
+            }
+        }
+
         public Dictionary<int, HashSet<string>> GetAllMovieNotifications()
         {
             lock (_lock)

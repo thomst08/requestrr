@@ -15,7 +15,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
         private readonly ITvShowNotifier _notifier;
         private readonly ILogger _logger;
         private readonly TvShowNotificationsRepository _notificationRequestRepository;
-        private readonly FailedLookupTracker _failedLookupTracker = new FailedLookupTracker("TvShows");
+        private readonly TitleTracker _titleTracker = new TitleTracker("TvShows");
         private Task _notificationTask = null;
         private CancellationTokenSource _tokenSource = new CancellationTokenSource();
 
@@ -42,12 +42,18 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
                     try
                     {
                         currentRequests = _notificationRequestRepository.GetAllTvShowNotifications();
-                        var failedTvShowIds = new HashSet<int>();
-                        var tvShows = (await _tvShowSearcher.GetTvShowDetailsAsync(new HashSet<int>(currentRequests.Keys), failedTvShowIds, _tokenSource.Token)).ToDictionary(x => x.TheTvDbId, x => x);
+                        var lookup = _titleTracker.StartLookup();
+                        var tvShows = (await _tvShowSearcher.GetTvShowDetailsAsync(new HashSet<int>(currentRequests.Keys), lookup, _tokenSource.Token)).ToDictionary(x => x.TheTvDbId, x => x);
 
-                        foreach (var tvShowId in _failedLookupTracker.GetExpired(currentRequests.Keys, failedTvShowIds, DateTime.UtcNow))
+                        foreach (var changedId in lookup.ChangedIds)
                         {
-                            _logger.LogWarning($"Removing notifications for tv show with ID {tvShowId} for {currentRequests[tvShowId].Select(x => x.UserId).Distinct().Count()} user(s), as it could not be looked up for {FailedLookupTracker.MaxFailedDays} days.");
+                            _logger.LogWarning($"The ID of a tv show with notifications was changed from {changedId.Key} to {changedId.Value}, moving its notifications.");
+                            _notificationRequestRepository.ChangeTvShowId(changedId.Key, changedId.Value);
+                        }
+
+                        foreach (var tvShowId in _titleTracker.CompleteLookup(currentRequests.Keys, lookup, DateTime.UtcNow))
+                        {
+                            _logger.LogWarning($"Removing notifications for tv show with ID {tvShowId} for {currentRequests[tvShowId].Select(x => x.UserId).Distinct().Count()} user(s), as it could not be looked up for {TitleTracker.MaxFailedDays} days.");
 
                             foreach (var tvNotification in currentRequests[tvShowId])
                             {

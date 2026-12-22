@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Requestrr.WebApi.RequestrrBot.Movies;
+using Requestrr.WebApi.RequestrrBot.Notifications;
 
 namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
 {
@@ -82,9 +83,9 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
             return CreateInstance<IMovieSearcher>().GetMovieDetails(request, theMovieDbId);
         }
 
-        public Task<Dictionary<int, Movie>> SearchAvailableMoviesAsync(HashSet<int> theMovieDbIds, System.Threading.CancellationToken token)
+        public Task<Dictionary<int, Movie>> SearchAvailableMoviesAsync(HashSet<int> theMovieDbIds, TitleLookup lookup, System.Threading.CancellationToken token)
         {
-            return CreateInstance<IMovieSearcher>().SearchAvailableMoviesAsync(theMovieDbIds, token);
+            return CreateInstance<IMovieSearcher>().SearchAvailableMoviesAsync(theMovieDbIds, lookup, token);
         }
 
         public Task<MovieRequestResult> RequestMovieAsync(MovieRequest request, Movie movie)

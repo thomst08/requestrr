@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Requestrr.WebApi.Extensions;
 using Requestrr.WebApi.RequestrrBot.Movies;
+using Requestrr.WebApi.RequestrrBot.Notifications;
 using static Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr.RadarrClient;
 
 namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
@@ -194,7 +195,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
             return TheMovieDb.GetMovieDetailsAsync(_httpClientFactory.CreateClient(), theMovieDbId, _logger);
         }
 
-        public async Task<Dictionary<int, Movie>> SearchAvailableMoviesAsync(HashSet<int> theMovieDbIds, System.Threading.CancellationToken token)
+        public async Task<Dictionary<int, Movie>> SearchAvailableMoviesAsync(HashSet<int> theMovieDbIds, TitleLookup lookup, System.Threading.CancellationToken token)
         {
             try
             {
@@ -202,11 +203,19 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
 
                 foreach (var movieDbId in theMovieDbIds)
                 {
-                    var existingMovie = await FindExistingMovieByMovieDbIdAsync(movieDbId);
-
-                    if (existingMovie != null)
+                    try
                     {
-                        convertedMovies.Add(Convert(existingMovie));
+                        var existingMovie = await GetExistingMovieByMovieDbIdAsync(movieDbId);
+                        await lookup.AddResultAsync(movieDbId, ConvertToTrackedTitle(existingMovie), async x => ConvertToTrackedTitle(await GetMovieByRadarrIdAsync(x)));
+
+                        if (existingMovie != null)
+                        {
+                            convertedMovies.Add(Convert(existingMovie));
+                        }
+                    }
+                    catch (System.Exception ex)
+                    {
+                        _logger.LogError(ex, $"An error occurred while checking if the movie with tmdbId \"{movieDbId}\" is available with Radarr: " + ex.Message);
                     }
                 }
 
@@ -389,16 +398,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
         {
             try
             {
-                var response = await HttpGetAsync($"{BaseURL}/movie?tmdbid={theMovieDbId}");
-                await response.ThrowIfNotSuccessfulAsync($"Could not search movie by tmdbid {theMovieDbId}", x => x.error);
-
-                var jsonResponse = await response.Content.ReadAsStringAsync();
-                var jsonMovies = JsonConvert.DeserializeObject<List<JSONMovie>>(jsonResponse).ToArray();
-
-                if (jsonMovies.Any())
-                {
-                    return jsonMovies.First();
-                }
+                return await GetExistingMovieByMovieDbIdAsync(theMovieDbId);
             }
             catch (Exception ex)
             {
@@ -406,6 +406,33 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
             }
 
             return null;
+        }
+
+        private async Task<JSONMovie> GetExistingMovieByMovieDbIdAsync(int theMovieDbId)
+        {
+            var response = await HttpGetAsync($"{BaseURL}/movie?tmdbid={theMovieDbId}");
+            await response.ThrowIfNotSuccessfulAsync($"Could not search movie by tmdbid {theMovieDbId}", x => x.error);
+
+            var jsonResponse = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<List<JSONMovie>>(jsonResponse).FirstOrDefault();
+        }
+
+        private async Task<JSONMovie> GetMovieByRadarrIdAsync(string radarrId)
+        {
+            var response = await HttpGetAsync($"{BaseURL}/movie/{radarrId}");
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return null;
+
+            await response.ThrowIfNotSuccessfulAsync("RadarrGetMovie failed", x => x.error);
+
+            var jsonResponse = await response.Content.ReadAsStringAsync();
+            return JsonConvert.DeserializeObject<JSONMovie>(jsonResponse);
+        }
+
+        private static TrackedTitle ConvertToTrackedTitle(JSONMovie title)
+        {
+            return title?.id > 0 ? new TrackedTitle { Id = title.tmdbId, ClientId = title.id.ToString(), ImdbId = title.imdbId, Title = title.title } : null;
         }
 
         private async Task<JSONMovie> SearchMovieByMovieDbId(int movieId)
@@ -530,6 +557,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
             public int year { get; set; }
             public bool monitored { get; set; }
             public int tmdbId { get; set; }
+            public string imdbId { get; set; }
             public string titleSlug { get; set; }
             public JSONMovieFile movieFile { get; set; }
         }

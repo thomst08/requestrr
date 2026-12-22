@@ -44,7 +44,7 @@ function Ombi(props) {
 
   useEffect(() => {
     onValueChange();
-  }, [useSSL, apiVersion, apiKey, port, baseUrl, apiUsername, useIssue]);
+  }, [useSSL, apiVersion, apiKey, hostname, port, baseUrl, apiUsername, useIssue]);
 
 
   useEffect(() => {

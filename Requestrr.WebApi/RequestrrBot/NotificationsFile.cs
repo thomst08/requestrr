@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -22,31 +23,56 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private static bool _hasChanged = false;
 
+        private static PosixSignalRegistration[] _closeSignals;
+
         static NotificationsFile()
         {
+            SaveOnClose();
+
             Task.Run(async () =>
             {
                 while (true)
                 {
-                    try
-                    {
-                        lock (_lock)
-                        {
-                            if (_hasChanged)
-                            {
-                                File.WriteAllText(FilePath, JsonConvert.SerializeObject(_cachedNotifications));
-                                _hasChanged = false;
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        // Ignore
-                    }
-
+                    Save();
                     await Task.Delay(TimeSpan.FromMinutes(1));
                 }
             });
+        }
+
+        /// <summary>
+        /// Writes the cached notifications to the file if they have changed
+        /// </summary>
+        private static void Save()
+        {
+            try
+            {
+                lock (_lock)
+                {
+                    if (_hasChanged)
+                    {
+                        File.WriteAllText(FilePath, JsonConvert.SerializeObject(_cachedNotifications));
+                        _hasChanged = false;
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore
+            }
+        }
+
+        /// <summary>
+        /// Saves changes that are still waiting to be written when the program is closed or crashes
+        /// </summary>
+        private static void SaveOnClose()
+        {
+            AppDomain.CurrentDomain.ProcessExit += (sender, args) => Save();
+            AppDomain.CurrentDomain.UnhandledException += (sender, args) => Save();
+
+            //Closing the terminal does not raise ProcessExit, and a slow shutdown can be killed (docker stop) before it is raised
+            _closeSignals = new[] { PosixSignal.SIGHUP, PosixSignal.SIGTERM, PosixSignal.SIGINT, PosixSignal.SIGQUIT }
+                .Select(x => PosixSignalRegistration.Create(x, context => Save()))
+                .ToArray();
         }
 
         public static dynamic Read()

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Requestrr.WebApi.RequestrrBot.Notifications;
 using Requestrr.WebApi.RequestrrBot.Notifications.TvShows;
 
 namespace Requestrr.WebApi.RequestrrBot
@@ -127,6 +128,32 @@ namespace Requestrr.WebApi.RequestrrBot
                         }
                     ).ToArray()
                 }).ToArray());
+                _hasChanged = true;
+            }
+        }
+
+
+        /// <summary>
+        /// Reads the failed lookups of a media type, files from older versions do not have any
+        /// </summary>
+        public static FailedLookup[] ReadFailedLookups(string mediaType)
+        {
+            var notifications = (JObject)Read();
+
+            lock (_lock)
+            {
+                return notifications["FailedLookups"]?[mediaType]?.ToObject<FailedLookup[]>() ?? Array.Empty<FailedLookup>();
+            }
+        }
+
+        public static void WriteFailedLookups(string mediaType, FailedLookup[] failedLookups)
+        {
+            var notifications = (JObject)Read();
+
+            lock (_lock)
+            {
+                notifications["FailedLookups"] ??= new JObject();
+                notifications["FailedLookups"][mediaType] = JToken.FromObject(failedLookups);
                 _hasChanged = true;
             }
         }

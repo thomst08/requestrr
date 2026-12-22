@@ -25,10 +25,10 @@ namespace Requestrr.WebApi.Extensions
 
                 if (jsonObject != null)
                 {
-                    throw new Exception($"{message}: {responseMessage.ReasonPhrase} - {getErrorFunc(jsonObject) ?? textResponse}");
+                    throw new HttpRequestException($"{message}: {responseMessage.ReasonPhrase} - {getErrorFunc(jsonObject) ?? textResponse}", null, responseMessage.StatusCode);
                 }
 
-                throw new Exception($"{message}: {responseMessage.ReasonPhrase} - {textResponse}");
+                throw new HttpRequestException($"{message}: {responseMessage.ReasonPhrase} - {textResponse}", null, responseMessage.StatusCode);
             }
 
             return;

@@ -15,6 +15,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
         private readonly IMovieNotifier _notifier;
         private readonly ILogger _logger;
         private readonly MovieNotificationsRepository _notificationRequestRepository;
+        private readonly FailedLookupTracker _failedLookupTracker = new FailedLookupTracker("Movies");
         private Task _notificationTask = null;
         private CancellationTokenSource _tokenSource = new CancellationTokenSource();
 
@@ -41,7 +42,18 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                     try
                     {
                         currentRequests = _notificationRequestRepository.GetAllMovieNotifications();
-                        var availableMovies = await _movieSearcher.SearchAvailableMoviesAsync(new HashSet<int>(currentRequests.Keys), _tokenSource.Token);
+                        var failedMovieIds = new HashSet<int>();
+                        var availableMovies = await _movieSearcher.SearchAvailableMoviesAsync(new HashSet<int>(currentRequests.Keys), failedMovieIds, _tokenSource.Token);
+
+                        foreach (var movieId in _failedLookupTracker.GetExpired(currentRequests.Keys, failedMovieIds, DateTime.UtcNow))
+                        {
+                            _logger.LogWarning($"Removing notifications for movie with TMDB ID {movieId} for {currentRequests[movieId].Count} user(s), as it could not be looked up for {FailedLookupTracker.MaxFailedDays} days.");
+
+                            foreach (var userId in currentRequests[movieId])
+                            {
+                                _notificationRequestRepository.RemoveNotification(userId, movieId);
+                            }
+                        }
 
                         foreach (var request in currentRequests.Where(x => availableMovies.ContainsKey(x.Key)))
                         {
@@ -66,24 +78,6 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, "An error occurred while retrieving all movie notification: " + ex.Message);
-                        if (ex.Message.Contains("An error occurred while searching for a movie by tmdbId"))
-                        {
-                            try
-                            {
-                                string tmdbId = ex.Message.Split("An error occurred while searching for a movie by tmdbId \"")[1].Split("\"")[0];
-                                _logger.LogWarning($"Removing notifications for Movie {tmdbId}");
-                                int id = int.Parse(tmdbId);
-                                
-                                foreach (var userId in currentRequests[id])
-                                {
-                                    _notificationRequestRepository.RemoveNotification(userId, id);
-                                }
-                            }
-                            catch
-                            {
-                                _logger.LogWarning("Removing notification failed...");
-                            }
-                        }
                     }
 
                     await Task.Delay(TimeSpan.FromMinutes(1), _tokenSource.Token);

@@ -206,7 +206,12 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             return sonarrServiceSettings;
         }
 
-        async Task<Dictionary<int, Movie>> IMovieSearcher.SearchAvailableMoviesAsync(HashSet<int> movieIds, CancellationToken token)
+        Task<Dictionary<int, Movie>> IMovieSearcher.SearchAvailableMoviesAsync(HashSet<int> movieIds, CancellationToken token)
+        {
+            return ((IMovieSearcher)this).SearchAvailableMoviesAsync(movieIds, new HashSet<int>(), token);
+        }
+
+        async Task<Dictionary<int, Movie>> IMovieSearcher.SearchAvailableMoviesAsync(HashSet<int> movieIds, ISet<int> failedMovieIds, CancellationToken token)
         {
             try
             {
@@ -226,6 +231,14 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                     catch (System.Exception ex)
                     {
                         _logger.LogError(ex, $"An error occurred while getting availability for a specific movie with TMDB ID {movieId} from Overseer: " + ex.Message);
+
+                        if (IsFailedLookup(ex))
+                            failedMovieIds.Add(movieId);
+
+                        //Overseerr answered, so only this movie has a problem and the others can still be checked
+                        if (!IsConnectionError(ex))
+                            continue;
+
                         throw new Exception($"An error occurred while getting availability for a specific movie with TMDB ID {movieId} from Overseer: " + ex.Message);
                     }
                 }
@@ -239,7 +252,12 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             }
         }
 
-        async Task<IReadOnlyList<TvShow>> ITvShowSearcher.GetTvShowDetailsAsync(HashSet<int> tvShowIds, CancellationToken token)
+        Task<IReadOnlyList<TvShow>> ITvShowSearcher.GetTvShowDetailsAsync(HashSet<int> tvShowIds, CancellationToken token)
+        {
+            return ((ITvShowSearcher)this).GetTvShowDetailsAsync(tvShowIds, new HashSet<int>(), token);
+        }
+
+        async Task<IReadOnlyList<TvShow>> ITvShowSearcher.GetTvShowDetailsAsync(HashSet<int> tvShowIds, ISet<int> failedTvShowIds, CancellationToken token)
         {
             try
             {
@@ -255,6 +273,14 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                     catch (System.Exception ex)
                     {
                         _logger.LogError(ex, $"An error occurred while getting availability for a specific tv show with TMDB ID {showId} from Overseer: " + ex.Message);
+
+                        if (IsFailedLookup(ex))
+                            failedTvShowIds.Add(showId);
+
+                        //Overseerr answered, so only this tv show has a problem and the others can still be checked
+                        if (!IsConnectionError(ex))
+                            continue;
+
                         throw new Exception($"An error occurred while getting availability for a specific tv show with TMDB ID {showId} from Overseer: " + ex.Message);
                     }
                 }
@@ -416,7 +442,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             catch (System.Exception ex)
             {
                 _logger.LogError(ex, $"An error occurred while searching for a movie by tmdbId \"{theMovieDbId}\" from Overseerr: " + ex.Message);
-                throw new System.Exception($"An error occurred while searching for a movie by tmdbId \"{theMovieDbId}\" from Overseerr: " + ex.Message);
+                throw new System.Exception($"An error occurred while searching for a movie by tmdbId \"{theMovieDbId}\" from Overseerr: " + ex.Message, ex);
             }
         }
 
@@ -740,7 +766,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             catch (System.Exception ex)
             {
                 _logger.LogError(ex, $"An error occurred while searching for a tv show by tmdbId \"{theTvDbId}\" from Overseerr: " + ex.Message);
-                throw new System.Exception($"An error occurred while searching for a tv show by tmdbId \"{theTvDbId}\" from Overseerr: " + ex.Message);
+                throw new System.Exception($"An error occurred while searching for a tv show by tmdbId \"{theTvDbId}\" from Overseerr: " + ex.Message, ex);
             }
         }
 
@@ -1133,6 +1159,22 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             {
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Checks if Overseerr could not look up a title, it answers with a 500 even when the title no longer exists
+        /// </summary>
+        private static bool IsFailedLookup(Exception ex)
+        {
+            return ex.InnerException is HttpRequestException { StatusCode: HttpStatusCode.InternalServerError };
+        }
+
+        /// <summary>
+        /// Checks if Overseerr could not be reached. Any other error status comes from a proxy or wrong settings, and a timeout is thrown as a TaskCanceledException.
+        /// </summary>
+        private static bool IsConnectionError(Exception ex)
+        {
+            return ex.InnerException is TaskCanceledException || (ex.InnerException is HttpRequestException && !IsFailedLookup(ex));
         }
 
         private Task<HttpResponseMessage> HttpGetAsync(string url)

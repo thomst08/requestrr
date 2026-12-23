@@ -39,6 +39,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                     try
                     {
                         DiscordMember user = null;
+                        bool lookupFailed = false;
 
                         foreach (var guild in _discordClient.Guilds.Values)
                         {
@@ -47,7 +48,15 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                                 user = await guild.GetMemberAsync(ulong.Parse(userId));
                                 break;
                             }
-                            catch { }
+                            catch (DSharpPlus.Exceptions.NotFoundException)
+                            {
+                                // Ignore and keep searching other guilds
+                            }
+                            catch (System.Exception ex)
+                            {
+                                lookupFailed = true;
+                                _logger.LogError(ex, $"An error occurred while looking up user with ID {userId} for a movie notification: " + ex.Message);
+                            }
                         }
 
                         if (user != null)
@@ -55,6 +64,11 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                             var channel = await user.CreateDmChannelAsync();
                             await channel.SendMessageAsync(Language.Current.DiscordNotificationMovieDM.ReplaceTokens(movie), await DiscordMovieUserInterface.GenerateMovieDetailsAsync(movie));
                             await Task.Delay(TimeSpan.FromSeconds(1));
+                        }
+                        else if (lookupFailed)
+                        {
+                            // Discord could not tell if the user has left, keep the notification for the next check
+                            continue;
                         }
                         else
                         {

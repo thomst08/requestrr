@@ -43,6 +43,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
                     try
                     {
                         DiscordMember user = null;
+                        bool lookupFailed = false;
 
                         foreach (var guild in _discordClient.Guilds.Values)
                         {
@@ -51,7 +52,15 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
                                 user = await guild.GetMemberAsync(ulong.Parse(userId));
                                 break;
                             }
-                            catch { }
+                            catch (DSharpPlus.Exceptions.NotFoundException)
+                            {
+                                // Ignore and keep searching other guilds
+                            }
+                            catch (System.Exception ex)
+                            {
+                                lookupFailed = true;
+                                _logger.LogError(ex, $"An error occurred while looking up user with ID {userId} for a tv show notification: " + ex.Message);
+                            }
                         }
 
                         if (user != null)
@@ -64,6 +73,11 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.TvShows
                                 await channel.SendMessageAsync(Language.Current.DiscordNotificationTvDMFirstEpisode.ReplaceTokens(tvShow, seasonNumber), DiscordTvShowUserInterface.GenerateTvShowDetailsAsync(tvShow));
                             
                             await Task.Delay(TimeSpan.FromSeconds(1));
+                        }
+                        else if (lookupFailed)
+                        {
+                            // Discord could not tell if the user has left, keep the notification for the next check
+                            continue;
                         }
                         else
                         {

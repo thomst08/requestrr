@@ -59,6 +59,11 @@ namespace Requestrr.WebApi.RequestrrBot
         private SonarrClient _sonarrDownloadClient;
         private LidarrClient _lidarrDownloadClient;
         private SlashCommandsExtension _slashCommands = null;
+        private KeyValuePair<ulong?, Type>[] _pendingSlashCommands = null;
+        private DateTime? _slashCommandsRetryAt = null;
+        private int _slashCommandsRetryCount = 0;
+        private const int SlashCommandsMinRetryMinutes = 5;
+        private const int SlashCommandsMaxRetryMinutes = 60;
         private HashSet<ulong> _currentGuilds = new HashSet<ulong>();
         private Language _previousLanguage = Language.Current;
         private int _waitTimeout = 0;
@@ -135,6 +140,11 @@ namespace Requestrr.WebApi.RequestrrBot
                             if (_waitTimeout <= 0)
                                 _waitTimeout = 5;
                         }
+                        else if (_client != null && _slashCommandsRetryAt <= DateTime.UtcNow)
+                        {
+                            await RegisterSlashCommandsAsync(_currentSettings);
+                            SlashCommandBuilder.CleanUp();
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -205,6 +215,7 @@ namespace Requestrr.WebApi.RequestrrBot
                 if (!string.Equals(previousSettings.BotToken, newSettings.BotToken, StringComparison.OrdinalIgnoreCase) || _client == null || _slashCommands == null)
                 {
                     await DisposeClient();
+                    _slashCommandsRetryAt = null;
 
                     var config = new DiscordConfiguration()
                     {
@@ -270,58 +281,11 @@ namespace Requestrr.WebApi.RequestrrBot
                 {
                     if (_client.Guilds.Any())
                     {
-                        try
-                        {
-                            await ApplyBotConfigurationAsync(newSettings);
+                        await ApplyBotConfigurationAsync(newSettings);
 
-                            var prop = _slashCommands.GetType().GetProperty("_updateList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                            prop.SetValue(_slashCommands, new List<KeyValuePair<ulong?, Type>>());
-
-                            var slashCommandType = SlashCommandBuilder.Build(_logger, newSettings, _serviceProvider.Get<RadarrSettingsProvider>(), _serviceProvider.Get<SonarrSettingsProvider>(), _serviceProvider.Get<OverseerrSettingsProvider>(), _serviceProvider.Get<OmbiSettingsProvider>(), _serviceProvider.Get<LidarrSettingsProvider>());
-
-                            if (newSettings.EnableRequestsThroughDirectMessages)
-                            {
-                                try { _slashCommands.RegisterCommands(slashCommandType); }
-                                catch (System.Exception ex) { _logger.LogError(ex, "Error while registering global slash commands: " + ex.Message); }
-
-                                await Task.Delay(TimeSpan.FromSeconds(2));
-                                
-                                foreach (var guildId in _client.Guilds.Keys)
-                                {
-                                    try { _slashCommands.RegisterCommands<EmptySlashCommands>(guildId); }
-                                    catch (System.Exception ex) { _logger.LogError(ex, $"Error while emptying guild-specific slash commands for guid {guildId}: " + ex.Message); }
-                                    await Task.Delay(TimeSpan.FromSeconds(1));
-                                }
-                            }
-                            else
-                            {
-                                try { _slashCommands.RegisterCommands<EmptySlashCommands>(); }
-                                catch (System.Exception ex) { _logger.LogError(ex, "Error while emptying global slash commands: " + ex.Message); }
-                                await Task.Delay(TimeSpan.FromSeconds(2));
-
-                                foreach (var guildId in _client.Guilds.Keys)
-                                {
-                                    try { _slashCommands.RegisterCommands(slashCommandType, guildId); }
-                                    catch (System.Exception ex) { _logger.LogError(ex, $"Error while registering guild-specific slash commands for guid {guildId}: " + ex.Message); }
-                                    await Task.Delay(TimeSpan.FromSeconds(1));
-                                }
-                            }
-
-                            await _slashCommands.RefreshCommands();
-                            await Task.Delay(TimeSpan.FromMinutes(1));
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError($"Error settings up bot\n{ex.Message}");
-
-                            await DisposeClient();
-                            _client = null;
-                            _slashCommands = null;
-
-                            //Wait for about 60 seconds till trying again
-                            //Could be network issue
-                            _waitTimeout = 12;
-                        }
+                        _pendingSlashCommands = null;
+                        _slashCommandsRetryCount = 0;
+                        await RegisterSlashCommandsAsync(newSettings);
                     }
                 }
                 else
@@ -329,6 +293,61 @@ namespace Requestrr.WebApi.RequestrrBot
                     _logger.LogWarning("No Bot Token for Discord has been configured.");
                 }
             }
+        }
+
+        /// <summary>
+        /// Registers the slash commands that are still pending, or builds and registers all of them if there are none.
+        /// Anything that fails is tried again later, without reconnecting as Discord limits the number of logins per day.
+        /// </summary>
+        private async Task RegisterSlashCommandsAsync(DiscordSettings settings)
+        {
+            _slashCommandsRetryAt = null;
+
+            try
+            {
+                var registrar = new SlashCommandRegistrar(_slashCommands, _logger);
+
+                if (_pendingSlashCommands == null)
+                {
+                    // Build first, so the current commands keep working if this fails
+                    var targets = GetSlashCommandTargets(settings);
+                    await registrar.ClearAsync();
+                    _pendingSlashCommands = targets;
+                }
+
+                _pendingSlashCommands = await registrar.RegisterAsync(_pendingSlashCommands);
+
+                if (!_pendingSlashCommands.Any())
+                {
+                    if (_slashCommandsRetryCount > 0)
+                        _logger.LogWarning("All slash commands are registered now.");
+
+                    return;
+                }
+            }
+            catch (System.Exception ex)
+            {
+                _logger.LogError(ex, "Error while setting up the slash commands: " + ex.Message);
+            }
+
+            var retryMinutes = Math.Min(SlashCommandsMinRetryMinutes * Math.Pow(2, _slashCommandsRetryCount), SlashCommandsMaxRetryMinutes);
+            _slashCommandsRetryCount++;
+            _slashCommandsRetryAt = DateTime.UtcNow.AddMinutes(retryMinutes);
+            _logger.LogWarning($"Trying to register the slash commands again in {retryMinutes} minutes.");
+        }
+
+        /// <summary>
+        /// Commands are either global or for each server, the other one is emptied so no command is shown twice
+        /// </summary>
+        private KeyValuePair<ulong?, Type>[] GetSlashCommandTargets(DiscordSettings settings)
+        {
+            var slashCommandType = SlashCommandBuilder.Build(_logger, settings, _serviceProvider.Get<RadarrSettingsProvider>(), _serviceProvider.Get<SonarrSettingsProvider>(), _serviceProvider.Get<OverseerrSettingsProvider>(), _serviceProvider.Get<OmbiSettingsProvider>(), _serviceProvider.Get<LidarrSettingsProvider>());
+            var globalType = settings.EnableRequestsThroughDirectMessages ? slashCommandType : typeof(EmptySlashCommands);
+            var guildType = settings.EnableRequestsThroughDirectMessages ? typeof(EmptySlashCommands) : slashCommandType;
+
+            return new[] { new KeyValuePair<ulong?, Type>(null, globalType) }
+                .Concat(_client.Guilds.Keys.Select(x => new KeyValuePair<ulong?, Type>(x, guildType)))
+                .ToArray();
         }
 
         private Task Heartbeat(DiscordClient client, HeartbeatEventArgs args)
@@ -1232,6 +1251,11 @@ namespace Requestrr.WebApi.RequestrrBot
                             await args.Context.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource, new DiscordInteractionResponseBuilder().AsEphemeral(true).WithContent(Language.Current.DiscordCommandMissingRoles));
                         else
                             await args.Context.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource, new DiscordInteractionResponseBuilder().AsEphemeral(true).WithContent(Language.Current.DiscordCommandUnknownPrecondition));
+                }
+                else
+                {
+                    _logger.LogError(args.Exception, $"Error while running slash command \"{args.Context.QualifiedName}\": " + args.Exception.Message);
+                    await args.Context.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource, new DiscordInteractionResponseBuilder().AsEphemeral(true).WithContent(Language.Current.Error));
                 }
             }
             catch (System.Exception ex)

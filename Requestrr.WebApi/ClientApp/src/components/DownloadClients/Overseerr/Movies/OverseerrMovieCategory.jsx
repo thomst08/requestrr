@@ -63,7 +63,7 @@ function OverseerrMovieCategory(props) {
       dispatch(loadServiceSettings(false));
     }
 
-    if (prevProps?.isSaving !== props?.isSaving && props !== undefined) {
+    if (prevProps !== undefined && props !== undefined && prevProps.isSaving !== props.isSaving) {
       setIsOpen(false);
     }
   });

@@ -66,7 +66,7 @@ function RadarrCategory(props) {
       dispatch(loadTags(false));
     }
 
-    if (prevProps?.isSaving !== props.isSaving)
+    if (prevProps !== undefined && prevProps.isSaving !== props.isSaving)
       setIsOpen(false)
   });
 

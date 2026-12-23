@@ -62,7 +62,7 @@ function OverseerrTvShowCategory(props) {
       dispatch(loadServiceSettings(false));
     }
 
-    if (prevProps?.isSaving !== props.isSaving) {
+    if (prevProps !== undefined && prevProps.isSaving !== props.isSaving) {
       setIsOpen(false);
     }
   });

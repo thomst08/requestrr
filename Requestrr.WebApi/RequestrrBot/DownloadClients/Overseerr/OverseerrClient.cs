@@ -217,8 +217,8 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                 {
                     try
                     {
-                        var movie = await SearchMovieAsync(new MovieRequest(null, int.MinValue), movieId);
-                        lookup.FoundTitles[movieId] = new TrackedTitle { Id = movieId };
+                        var (movie, trackedTitle) = await GetMovieAsync(new MovieRequest(null, int.MinValue), movieId);
+                        await lookup.AddResultAsync(movieId, trackedTitle, FindTrackedMovieAsync);
 
                         if (movie.Available)
                         {
@@ -230,7 +230,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                         _logger.LogError(ex, $"An error occurred while getting availability for a specific movie with TMDB ID {movieId} from Overseer: " + ex.Message);
 
                         if (IsFailedLookup(ex))
-                            lookup.FailedIds.Add(movieId);
+                            await lookup.AddResultAsync(movieId, null, FindTrackedMovieAsync);
 
                         //Overseerr answered, so only this movie has a problem and the others can still be checked
                         if (!IsConnectionError(ex))
@@ -259,8 +259,8 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                 {
                     try
                     {
-                        var show = await GetTvShowDetailsAsync(new TvShowRequest(null, int.MinValue, string.Empty), showId);
-                        lookup.FoundTitles[showId] = new TrackedTitle { Id = showId };
+                        var (show, trackedTitle) = await GetTvShowAsync(new TvShowRequest(null, int.MinValue, string.Empty), showId);
+                        await lookup.AddResultAsync(showId, trackedTitle, FindTrackedTvShowAsync);
                         tvShows.Add(show);
                     }
                     catch (System.Exception ex)
@@ -268,7 +268,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                         _logger.LogError(ex, $"An error occurred while getting availability for a specific tv show with TMDB ID {showId} from Overseer: " + ex.Message);
 
                         if (IsFailedLookup(ex))
-                            lookup.FailedIds.Add(showId);
+                            await lookup.AddResultAsync(showId, null, FindTrackedTvShowAsync);
 
                         //Overseerr answered, so only this tv show has a problem and the others can still be checked
                         if (!IsConnectionError(ex))
@@ -420,6 +420,11 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
 
         public async Task<Movie> SearchMovieAsync(MovieRequest request, int theMovieDbId)
         {
+            return (await GetMovieAsync(request, theMovieDbId)).Movie;
+        }
+
+        private async Task<(Movie Movie, TrackedTitle TrackedTitle)> GetMovieAsync(MovieRequest request, int theMovieDbId)
+        {
             try
             {
                 var category = GetCurrentCategory(request, $"with TMDB Id {theMovieDbId}");
@@ -430,7 +435,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
 
                 var movie = JsonConvert.DeserializeObject<JSONMedia>(jsonResponse);
 
-                return ConvertMovie(movie, category.Is4K ? movie.MediaInfo?.Status4k : movie.MediaInfo?.Status);
+                return (ConvertMovie(movie, category.Is4K ? movie.MediaInfo?.Status4k : movie.MediaInfo?.Status), ConvertToTrackedTitle(movie));
             }
             catch (System.Exception ex)
             {
@@ -745,6 +750,11 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
 
         public async Task<TvShow> GetTvShowDetailsAsync(TvShowRequest request, int theTvDbId)
         {
+            return (await GetTvShowAsync(request, theTvDbId)).TvShow;
+        }
+
+        private async Task<(TvShow TvShow, TrackedTitle TrackedTitle)> GetTvShowAsync(TvShowRequest request, int theTvDbId)
+        {
             try
             {
                 var category = GetCurrentCategory(request, $"with TVDB id {theTvDbId}");
@@ -755,7 +765,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
 
                 var tvShow = JsonConvert.DeserializeObject<JSONMedia>(jsonResponse);
 
-                return ConvertTvShow(tvShow, category.Is4K ? tvShow.MediaInfo?.Status4k : tvShow.MediaInfo?.Status);
+                return (ConvertTvShow(tvShow, category.Is4K ? tvShow.MediaInfo?.Status4k : tvShow.MediaInfo?.Status), ConvertToTrackedTitle(tvShow));
             }
             catch (System.Exception ex)
             {
@@ -1023,6 +1033,51 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             await response.ThrowIfNotSuccessfulAsync("OverseerrFindSpecificUserNotifications failed", x => x.error);
 
             return JsonConvert.DeserializeObject<JSONUserNotificationSettings>(jsonResponse);
+        }
+
+        private Task<TrackedTitle> FindTrackedMovieAsync(string externalId)
+        {
+            return FindTrackedTitleAsync(externalId, MediaTypes.MOVIE, async x => (await GetMovieAsync(new MovieRequest(null, int.MinValue), x)).TrackedTitle);
+        }
+
+        private Task<TrackedTitle> FindTrackedTvShowAsync(string externalId)
+        {
+            return FindTrackedTitleAsync(externalId, MediaTypes.TV, async x => (await GetTvShowAsync(new TvShowRequest(null, int.MinValue, string.Empty), x)).TrackedTitle);
+        }
+
+        /// <summary>
+        /// Finds a title by its IMDb or TVDB ID, for when its TMDB ID no longer works
+        /// </summary>
+        /// <param name="externalId">ID with the prefix used by the Overseerr search, for example "imdb:tt0111161"</param>
+        /// <param name="mediaType">Type of title to find</param>
+        /// <param name="getTitleAsync">Gets the title by TMDB ID</param>
+        /// <returns>Returns null if it could not be found, an error only affects this title so the others can still be checked</returns>
+        private async Task<TrackedTitle> FindTrackedTitleAsync(string externalId, MediaTypes mediaType, Func<int, Task<TrackedTitle>> getTitleAsync)
+        {
+            try
+            {
+                var response = await HttpGetAsync($"{BaseURL}search/?query={Uri.EscapeDataString(externalId)}&page=1&language=en");
+                await response.ThrowIfNotSuccessfulAsync("OverseerrExternalIdSearch failed", x => x.error);
+
+                var jsonResponse = await response.Content.ReadAsStringAsync();
+                var media = JsonConvert.DeserializeObject<JSONSearchResult>(jsonResponse).Results.FirstOrDefault(x => x.MediaType == mediaType);
+
+                return media != null ? await getTitleAsync(media.Id) : null;
+            }
+            catch (System.Exception ex)
+            {
+                _logger.LogError(ex, $"An error occurred while searching for \"{externalId}\" from Overseerr: " + ex.Message);
+                return null;
+            }
+        }
+
+        private static TrackedTitle ConvertToTrackedTitle(JSONMedia jsonMedia)
+        {
+            var imdbId = !string.IsNullOrWhiteSpace(jsonMedia.ImdbId) ? jsonMedia.ImdbId : jsonMedia.ExternalIds?.ImdbId;
+            var tvdbId = jsonMedia.TvdbId.ToString();
+            var externalId = !string.IsNullOrWhiteSpace(imdbId) ? $"imdb:{imdbId}" : tvdbId != "0" ? $"tvdb:{tvdbId}" : null;
+
+            return new TrackedTitle { Id = jsonMedia.Id, ClientId = externalId, ImdbId = imdbId, Title = jsonMedia.Title ?? jsonMedia.Name };
         }
 
         private Movie ConvertMovie(JSONMedia jsonMedia, MediaStatus? mediaStatus)
@@ -1379,6 +1434,9 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
 
         public class JSONExternalIds
         {
+            [JsonProperty("imdbId")]
+            public string ImdbId { get; set; }
+
             [JsonProperty("tvdbId")]
             public object TvdbId { get; set; }
         }
@@ -1578,6 +1636,9 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                     return MediaTypesConverter.FromString(MediaTypeValue);
                 }
             }
+
+            [JsonProperty("imdbId")]
+            public string ImdbId { get; set; }
 
             public object TvdbId
             {

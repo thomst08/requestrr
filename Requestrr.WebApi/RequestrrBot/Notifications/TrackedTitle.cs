@@ -13,7 +13,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications
         public int Id { get; set; }
 
         /// <summary>
-        /// ID used by the download client itself, it stays the same when the TMDB or TVDB ID changes
+        /// ID the download client can find the title by when the TMDB or TVDB ID changes, its own ID or for Overseerr the IMDb or TVDB ID
         /// </summary>
         public string ClientId { get; set; }
         public string ImdbId { get; set; }

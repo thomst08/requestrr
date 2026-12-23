@@ -11,6 +11,7 @@ import { removeRadarrCategory } from "../../../store/actions/RadarrClientActions
 import ValidatedTextbox from "../../Inputs/ValidatedTextbox"
 import Dropdown from "../../Inputs/Dropdown"
 import MultiDropdown from "../../Inputs/MultiDropdown"
+import { isCategoryTargetValid } from "../categoryValidation"
 
 import {
   Row,
@@ -70,6 +71,13 @@ function RadarrCategory(props) {
   });
 
 
+  useEffect(() => {
+    // Saving was refused, so show what is wrong with this category
+    if (props.isSubmitted && (!isNameValid || !isTargetValid()))
+      setIsOpen(true);
+  }, [props.isSubmitted]);
+
+
 
 
   // const validateNonEmptyString = (value) => {
@@ -104,6 +112,11 @@ function RadarrCategory(props) {
   };
 
 
+
+
+  const isTargetValid = () => {
+    return isCategoryTargetValid(props.category, reduxState.radarr.profiles, reduxState.radarr.paths.map(x => x.path));
+  };
 
 
   const setCategory = (fieldChanged, data) => {

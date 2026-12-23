@@ -12,6 +12,7 @@ import { removeSonarrCategory } from "../../../store/actions/SonarrClientActions
 import ValidatedTextbox from "../../Inputs/ValidatedTextbox"
 import Dropdown from "../../Inputs/Dropdown"
 import MultiDropdown from "../../Inputs/MultiDropdown"
+import { isCategoryTargetValid } from "../categoryValidation"
 
 import {
   FormGroup,
@@ -76,6 +77,13 @@ function SonarrCategory(props) {
   });
 
 
+  useEffect(() => {
+    // Saving was refused, so show what is wrong with this category
+    if (props.isSubmitted && (!isNameValid || !isTargetValid()))
+      setIsOpen(true);
+  }, [props.isSubmitted]);
+
+
 
   const validateName = (value) => {
     let newIsNameValid = true;
@@ -102,6 +110,11 @@ function SonarrCategory(props) {
       setNameErrorMessage(newNameErrorMessage);
 
     return newIsNameValid;
+  };
+
+
+  const isTargetValid = () => {
+    return isCategoryTargetValid(props.category, reduxState.sonarr.profiles, reduxState.sonarr.paths.map(x => x.path));
   };
 
 

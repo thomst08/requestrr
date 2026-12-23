@@ -12,6 +12,7 @@ import { removeLidarrCategory } from "../../../store/actions/LidarrClientActions
 import ValidatedTextbox from "../../Inputs/ValidatedTextbox"
 import Dropdown from "../../Inputs/Dropdown"
 import MultiDropdown from "../../Inputs/MultiDropdown"
+import { isCategoryTargetValid } from "../categoryValidation"
 
 import {
   Row,
@@ -73,6 +74,13 @@ function LidarrCategory(props) {
   });
 
 
+  useEffect(() => {
+    // Saving was refused, so show what is wrong with this category
+    if (props.isSubmitted && (!isNameValid || !isTargetValid()))
+      setIsOpen(true);
+  }, [props.isSubmitted]);
+
+
 
 
   // const validateNonEmptyString = (value) => {
@@ -107,6 +115,12 @@ function LidarrCategory(props) {
   };
 
 
+
+
+  const isTargetValid = () => {
+    return isCategoryTargetValid(props.category, reduxState.lidarr.profiles, reduxState.lidarr.paths.map(x => x.path))
+      && reduxState.lidarr.metadataProfiles.some(x => x.id === props.category.metadataProfileId);
+  };
 
 
   const setCategory = (fieldChanged, data) => {

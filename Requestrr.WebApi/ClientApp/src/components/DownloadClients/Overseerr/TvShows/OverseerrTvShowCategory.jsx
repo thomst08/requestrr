@@ -9,6 +9,7 @@ import { removeOverseerrTvShowCategory as removeOverseerrCategory } from "../../
 import ValidatedTextbox from "../../../Inputs/ValidatedTextbox"
 import Dropdown from "../../../Inputs/Dropdown"
 import MultiDropdown from "../../../Inputs/MultiDropdown"
+import { isCategoryTargetValid } from "../../categoryValidation"
 
 import {
   FormGroup,
@@ -67,6 +68,13 @@ function OverseerrTvShowCategory(props) {
   });
 
 
+  useEffect(() => {
+    // Saving was refused, so show what is wrong with this category
+    if (props.isSubmitted && (!isNameValid || !isTargetValid()))
+      setIsOpen(true);
+  }, [props.isSubmitted]);
+
+
 
   // const validateNonEmptyString = (value) => {
   //   return /\S/.test(value);
@@ -100,6 +108,13 @@ function OverseerrTvShowCategory(props) {
     return newIsNameValid;
   };
 
+
+
+  const isTargetValid = () => {
+    const service = reduxState.overseerr.sonarrServiceSettings.sonarrServices.find(x => x.id === props.category.serviceId);
+
+    return service !== undefined && isCategoryTargetValid(props.category, service.profiles, service.rootPaths.map(x => x.name));
+  };
 
 
   const setCategory = (fieldChanged, data) => {

@@ -655,7 +655,6 @@ namespace Requestrr.WebApi.RequestrrBot
                 if (approvalRecord != null && approvalRecord.Messages.Any())
                 {
                     await UpdateApprovalMessagesAsync(approvalRecord, approved);
-                    _requestApprovalRepository.Remove(requestId);
                 }
                 else
                 {
@@ -668,68 +667,94 @@ namespace Requestrr.WebApi.RequestrrBot
             }
         }
 
+        /// <summary>
+        /// Shows the decision on all messages of a request, messages that failed because of a Discord error are kept for the next approval sync
+        /// </summary>
         private async Task UpdateApprovalMessagesAsync(RequestApprovalRecord record, bool approved)
         {
+            var failedMessages = new List<RequestApprovalMessageReference>();
+
             foreach (var messageRef in record.Messages)
             {
-                try
+                if (!await TryUpdateApprovalMessageAsync(record, messageRef, approved))
                 {
-                    var channel = await _client.GetChannelAsync(messageRef.ChannelId);
-                    if (channel == null)
-                    {
-                        if (messageRef.IsDirectMessage)
-                        {
-                            await TryUpdateRequesterDmAsync(record, messageRef, approved);
-                        }
-                        continue;
-                    }
-
-                    DiscordMessage message = null;
-                    try
-                    {
-                        message = await channel.GetMessageAsync(messageRef.MessageId);
-                    }
-                    catch (NullReferenceException)
-                    {
-                        if (messageRef.IsDirectMessage)
-                        {
-                            await TryUpdateRequesterDmAsync(record, messageRef, approved);
-                        }
-                        continue;
-                    }
-                    if (message == null)
-                    {
-                        if (messageRef.IsDirectMessage)
-                        {
-                            await TryUpdateRequesterDmAsync(record, messageRef, approved);
-                        }
-                        continue;
-                    }
-
-                    await UpdateApprovalMessageAsync(message, approved, messageRef.IsAdmin, record.RequesterUsername);
+                    failedMessages.Add(messageRef);
                 }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, $"Error while updating approval message {messageRef.MessageId}.");
-                }
+            }
+
+            if (failedMessages.Any())
+            {
+                _requestApprovalRepository.KeepMessages(record.RequestId, approved, failedMessages);
+            }
+            else
+            {
+                _requestApprovalRepository.Remove(record.RequestId);
             }
         }
 
-        private async Task TryUpdateRequesterDmAsync(RequestApprovalRecord record, RequestApprovalMessageReference messageRef, bool approved)
+        /// <returns>Returns false if it should be tried again later</returns>
+        private async Task<bool> TryUpdateApprovalMessageAsync(RequestApprovalRecord record, RequestApprovalMessageReference messageRef, bool approved)
+        {
+            try
+            {
+                var channel = await _client.GetChannelAsync(messageRef.ChannelId);
+                if (channel == null)
+                {
+                    return await TryUpdateRequesterDmAsync(record, messageRef, approved);
+                }
+
+                DiscordMessage message = null;
+                try
+                {
+                    message = await channel.GetMessageAsync(messageRef.MessageId);
+                }
+                catch (NullReferenceException)
+                {
+                    return await TryUpdateRequesterDmAsync(record, messageRef, approved);
+                }
+                if (message == null)
+                {
+                    return await TryUpdateRequesterDmAsync(record, messageRef, approved);
+                }
+
+                await UpdateApprovalMessageAsync(message, approved, messageRef.IsAdmin, record.RequesterUsername);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"Error while updating approval message {messageRef.MessageId}.");
+                return IsPermanentDiscordError(ex);
+            }
+        }
+
+        /// <summary>
+        /// Checks if Discord refused the request, for example because the message was deleted or permissions are missing, so trying again will not help
+        /// </summary>
+        private static bool IsPermanentDiscordError(Exception ex)
+        {
+            return ex is DSharpPlus.Exceptions.NotFoundException
+                || ex is DSharpPlus.Exceptions.UnauthorizedException
+                || ex is DSharpPlus.Exceptions.BadRequestException;
+        }
+
+        /// <returns>Returns false if it should be tried again later</returns>
+        private async Task<bool> TryUpdateRequesterDmAsync(RequestApprovalRecord record, RequestApprovalMessageReference messageRef, bool approved)
         {
             if (messageRef == null || !messageRef.IsDirectMessage)
             {
-                return;
+                return true;
             }
 
             if (record == null || record.RequesterUserId == 0)
             {
-                return;
+                return true;
             }
 
             try
             {
                 DiscordMember member = null;
+                // The guilds are empty until the bot has connected
+                var lookupFailed = !_client.Guilds.Any();
                 foreach (var guild in _client.Guilds.Values)
                 {
                     try
@@ -737,15 +762,20 @@ namespace Requestrr.WebApi.RequestrrBot
                         member = await guild.GetMemberAsync(record.RequesterUserId);
                         break;
                     }
-                    catch
+                    catch (DSharpPlus.Exceptions.NotFoundException)
                     {
                         // Ignore and keep searching other guilds
+                    }
+                    catch (Exception ex)
+                    {
+                        lookupFailed = true;
+                        _logger.LogWarning(ex, $"Error while looking up user {record.RequesterUserId} for approval message {messageRef.MessageId}.");
                     }
                 }
 
                 if (member == null)
                 {
-                    return;
+                    return !lookupFailed;
                 }
 
                 var dm = await member.CreateDmChannelAsync();
@@ -759,19 +789,21 @@ namespace Requestrr.WebApi.RequestrrBot
                 {
                     var statusMessage = approved ? Language.Current.DiscordCommandRequestApproved : Language.Current.DiscordCommandRequestDenied;
                     await dm.SendMessageAsync(statusMessage);
-                    return;
+                    return true;
                 }
 
                 if (message == null)
                 {
-                    return;
+                    return true;
                 }
 
                 await UpdateApprovalMessageAsync(message, approved, messageRef.IsAdmin, record.RequesterUsername);
+                return true;
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, $"Error while updating DM approval message {messageRef.MessageId}.");
+                return IsPermanentDiscordError(ex);
             }
         }
 
@@ -867,6 +899,20 @@ namespace Requestrr.WebApi.RequestrrBot
             {
                 try
                 {
+                    if (record.DecidedAt.HasValue)
+                    {
+                        if (DateTime.UtcNow - record.DecidedAt.Value > ApprovalRecordRetention)
+                        {
+                            _requestApprovalRepository.Remove(record.RequestId);
+                        }
+                        else
+                        {
+                            await UpdateApprovalMessagesAsync(record, record.Approved);
+                        }
+
+                        continue;
+                    }
+
                     var request = await _overseerrClient.TryGetRequestAsync(record.RequestId);
                     if (request == null)
                     {
@@ -889,7 +935,6 @@ namespace Requestrr.WebApi.RequestrrBot
 
                             await HandleApprovalDecisionAsync(record.RequestId, pendingDecision.Value, $"via Discord ({decidedBy})", record, request);
                             await UpdateApprovalMessagesAsync(record, pendingDecision.Value);
-                            _requestApprovalRepository.Remove(record.RequestId);
                         }
 
                         continue;
@@ -901,8 +946,10 @@ namespace Requestrr.WebApi.RequestrrBot
                     {
                         await UpdateApprovalMessagesAsync(record, approved);
                     }
-
-                    _requestApprovalRepository.Remove(record.RequestId);
+                    else
+                    {
+                        _requestApprovalRepository.Remove(record.RequestId);
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -1005,6 +1052,12 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private async Task HandleApprovalDecisionAsync(int requestId, bool approved, string decidedBy, RequestApprovalRecord record, OverseerrClient.JSONRequest request)
         {
+            // Already handled, only some messages are still waiting to be updated
+            if (record?.DecidedAt != null)
+            {
+                return;
+            }
+
             await LogApprovalDecisionAsync(requestId, approved, decidedBy, record, request);
 
             if (!approved)
@@ -1116,7 +1169,6 @@ namespace Requestrr.WebApi.RequestrrBot
             if (approvalRecord != null && approvalRecord.Messages.Any())
             {
                 await UpdateApprovalMessagesAsync(approvalRecord, approved);
-                _requestApprovalRepository.Remove(requestId);
             }
             else
             {

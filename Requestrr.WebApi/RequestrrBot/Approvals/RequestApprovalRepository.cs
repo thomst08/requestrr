@@ -112,6 +112,23 @@ namespace Requestrr.WebApi.RequestrrBot.Approvals
             }
         }
 
+        /// <summary>
+        /// Keeps a decided request with only the messages that still need to be updated
+        /// </summary>
+        public void KeepMessages(int requestId, bool approved, List<RequestApprovalMessageReference> messages)
+        {
+            lock (_lock)
+            {
+                if (_records.TryGetValue(requestId, out var record))
+                {
+                    record.Approved = approved;
+                    record.DecidedAt ??= DateTime.UtcNow;
+                    record.Messages = messages;
+                    SaveToFile();
+                }
+            }
+        }
+
         private string GetFilePath()
         {
             return Path.Combine(SettingsFile.SettingsFolder, ApprovalFileName);
@@ -177,6 +194,12 @@ namespace Requestrr.WebApi.RequestrrBot.Approvals
         public string RequesterUsername { get; set; } = string.Empty;
         public ulong RequesterUserId { get; set; }
         public DateTime CreatedAt { get; set; }
+
+        /// <summary>
+        /// Only set when the request was decided but some messages could not be updated yet
+        /// </summary>
+        public DateTime? DecidedAt { get; set; }
+        public bool Approved { get; set; }
         public List<RequestApprovalMessageReference> Messages { get; set; } = new List<RequestApprovalMessageReference>();
 
         public RequestApprovalRecord Clone()
@@ -187,6 +210,8 @@ namespace Requestrr.WebApi.RequestrrBot.Approvals
                     RequesterUsername = RequesterUsername,
                     RequesterUserId = RequesterUserId,
                     CreatedAt = CreatedAt,
+                    DecidedAt = DecidedAt,
+                    Approved = Approved,
                 Messages = Messages.Select(x => new RequestApprovalMessageReference
                 {
                     ChannelId = x.ChannelId,

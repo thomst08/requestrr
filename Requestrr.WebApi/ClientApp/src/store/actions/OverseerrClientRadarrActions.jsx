@@ -74,6 +74,16 @@ export function setOverseerrMovieCategory(categoryId, field, data) {
                     category.name = data;
                 }
                 else if (field === "serviceId") {
+                    const service = state.movies.overseerr.radarrServiceSettings.radarrServices.find(x => x.id === data);
+
+                    // The profiles and paths belong to the instance, so pick valid ones when moving to another instance
+                    if (service !== undefined && category.serviceId !== data) {
+                        if (!service.profiles.some(x => x.id === category.profileId))
+                            category.profileId = service.profiles[0]?.id ?? -1;
+                        if (!service.rootPaths.some(x => x.name === category.rootFolder))
+                            category.rootFolder = service.rootPaths[0]?.name ?? "";
+                    }
+
                     category.serviceId = data;
                 }
                 else if (field === "profileId") {

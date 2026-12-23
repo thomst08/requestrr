@@ -275,6 +275,8 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr
                 throw new System.Exception($"An error occurred while requesting movie \"{movie.Title}\" from Radarr, could not find category with id {request.CategoryId}");
             }
 
+            _logger.LogIfCategoryIncomplete("Radarr", category.Name, category.ProfileId, category.RootFolder);
+
             var jsonMovie = await SearchMovieByMovieDbId(int.Parse(movie.TheMovieDbId));
 
             var response = await HttpPostAsync($"{BaseURL}/movie", JsonConvert.SerializeObject(new

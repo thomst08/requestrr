@@ -385,6 +385,8 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr
                 throw new Exception($"An error occurred while requesting music \"{music.ArtistName}\" from Lidarr, could not find category with id {request.CategoryId}");
             }
 
+            _logger.LogIfCategoryIncomplete("Lidarr", category.Name, category.ProfileId, category.RootFolder);
+
             MusicArtist jsonMusic = await SearchMusicForArtistIdAsync(request, music.ArtistId);
             HttpResponseMessage response = await HttpPostAsync($"{BaseURL}/artist", JsonConvert.SerializeObject(new
             {

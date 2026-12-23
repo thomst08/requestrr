@@ -13,7 +13,10 @@ function SonarrCategoryList(props) {
 
   const reduxState = useSelector((state) => {
     return {
-      categories: state.tvShows.sonarr.categories
+      categories: state.tvShows.sonarr.categories,
+      profiles: state.tvShows.sonarr.profiles,
+      paths: state.tvShows.sonarr.paths,
+      languages: state.tvShows.sonarr.languages
     }
   });
   const dispatch = useDispatch();
@@ -28,11 +31,11 @@ function SonarrCategoryList(props) {
     let newCategory = {
       id: newId,
       name: "new-category",
-      profileId: -1,
-      rootFolder: "",
+      profileId: reduxState.profiles.length > 0 ? reduxState.profiles[0].id : -1,
+      rootFolder: reduxState.paths.length > 0 ? reduxState.paths[0].path : "",
       useSeasonFolders: true,
       seriesType: "standard",
-      languageId: -1,
+      languageId: reduxState.languages.length > 0 ? reduxState.languages[0].id : -1,
       tags: [],
       wasCreated: true
     };

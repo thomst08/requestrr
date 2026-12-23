@@ -8,6 +8,7 @@ import { setOverseerrTvShowConnectionSettings as setConnectionSettings } from ".
 import ValidatedTextbox from "../../../Inputs/ValidatedTextbox"
 import Dropdown from "../../../Inputs/Dropdown"
 import OverseerrTvShowCategoryList from "./OverseerrTvShowCategoryList"
+import { isCategoryTargetValid } from "../../categoryValidation"
 
 import {
   FormGroup,
@@ -190,7 +191,7 @@ function OverseerrTvShow(props) {
       } else {
         let sonarrService = reduxState.settings.sonarrServiceSettings.sonarrServices.filter(x => x.id === category.serviceId)[0];
 
-        if (sonarrService.profiles.length === 0 || sonarrService.rootPaths.length === 0) {
+        if (!isCategoryTargetValid(category, sonarrService.profiles, sonarrService.rootPaths.map(x => x.name))) {
           return false;
         }
       }

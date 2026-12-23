@@ -9,6 +9,7 @@ import ValidatedTextbox from "../../Inputs/ValidatedTextbox";
 import Textbox from "../../Inputs/Textbox";
 import Dropdown from "../../Inputs/Dropdown";
 import SonarrCategoryList from "./SonarrCategoryList";
+import { isCategoryTargetValid } from "../categoryValidation"
 
 import {
   FormGroup,
@@ -69,7 +70,7 @@ function Sonarr(props) {
 
   useEffect(() => {
     onValueChange();
-  }, [apiVersion, apiKey, hostname, port, baseUrl, monitorNewRequests, searchNewRequests, autoTagRequesters, useSSL, reduxState.settings.areLanguagesValid]);
+  }, [apiVersion, apiKey, hostname, port, baseUrl, monitorNewRequests, searchNewRequests, autoTagRequesters, useSSL, reduxState.settings.categories, reduxState.settings.areLanguagesValid]);
 
 
 
@@ -203,7 +204,7 @@ function Sonarr(props) {
       isPortValid &&
       reduxState.settings.areProfilesValid &&
       reduxState.settings.arePathsValid &&
-      reduxState.settings.categories.every((x) => validateCategoryName(x.name)) &&
+      reduxState.settings.categories.every((x) => validateCategoryName(x.name) && isCategoryTargetValid(x, reduxState.settings.profiles, reduxState.settings.paths.map(p => p.path))) &&
       isLanguageValid
     );
   }

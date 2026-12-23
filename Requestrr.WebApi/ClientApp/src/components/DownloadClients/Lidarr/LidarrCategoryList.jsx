@@ -14,7 +14,10 @@ function LidarrCategoryList(props) {
 
   const reduxState = useSelector((state) => {
     return {
-      categories: state.music.lidarr.categories
+      categories: state.music.lidarr.categories,
+      profiles: state.music.lidarr.profiles,
+      paths: state.music.lidarr.paths,
+      metadataProfiles: state.music.lidarr.metadataProfiles
     }
   });
   const dispatch = useDispatch();
@@ -30,9 +33,9 @@ function LidarrCategoryList(props) {
     let newCategory = {
       id: newId,
       name: "new-category",
-      profileId: -1,
-      metadataProfileId: -1,
-      rootFolder: "",
+      profileId: reduxState.profiles.length > 0 ? reduxState.profiles[0].id : -1,
+      metadataProfileId: reduxState.metadataProfiles.length > 0 ? reduxState.metadataProfiles[0].id : -1,
+      rootFolder: reduxState.paths.length > 0 ? reduxState.paths[0].path : "",
       tags: [],
       wasCreated: true
     };

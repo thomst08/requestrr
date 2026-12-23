@@ -8,6 +8,7 @@ import { setOverseerrMovieConnectionSettings as setConnectionSettings } from "..
 import ValidatedTextbox from "../../../Inputs/ValidatedTextbox"
 import Dropdown from "../../../Inputs/Dropdown"
 import OverseerrMovieCategoryList from "./OverseerrMovieCategoryList"
+import { isCategoryTargetValid } from "../../categoryValidation"
 
 import {
   FormGroup,
@@ -185,7 +186,7 @@ function OverseerrMovie(props) {
       } else {
         let radarrService = reduxState.settings.radarrServiceSettings.radarrServices.filter(x => x.id === category.serviceId)[0];
 
-        if (radarrService.profiles.length === 0 || radarrService.rootPaths.length === 0) {
+        if (!isCategoryTargetValid(category, radarrService.profiles, radarrService.rootPaths.map(x => x.name))) {
           return false;
         }
       }

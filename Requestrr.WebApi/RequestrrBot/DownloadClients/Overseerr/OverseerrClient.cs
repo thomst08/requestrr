@@ -452,6 +452,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                     Permission[] permissions = new[] { Permission.AUTO_APPROVE, Permission.AUTO_APPROVE_MOVIE };
 
                     var category = GetCurrentCategory(request, movie.Title);
+                    _logger.LogIfCategoryIncomplete("Overseerr", category.Name, category.ProfileId, category.RootFolder);
 
                     if (category.Is4K)
                     {
@@ -782,6 +783,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                     Permission[] permissions = new[] { Permission.AUTO_APPROVE, Permission.AUTO_APPROVE_TV };
 
                     var category = GetCurrentCategory(request, tvShow.Title);
+                    _logger.LogIfCategoryIncomplete("Overseerr", category.Name, category.ProfileId, category.RootFolder);
 
                     if (category.Is4K)
                     {

@@ -14,7 +14,9 @@ function RadarrCategoryList(props) {
 
   const reduxState = useSelector((state) => {
     return {
-      categories: state.movies.radarr.categories
+      categories: state.movies.radarr.categories,
+      profiles: state.movies.radarr.profiles,
+      paths: state.movies.radarr.paths
     }
   });
   const dispatch = useDispatch();
@@ -30,8 +32,8 @@ function RadarrCategoryList(props) {
     let newCategory = {
       id: newId,
       name: "new-category",
-      profileId: -1,
-      rootFolder: "",
+      profileId: reduxState.profiles.length > 0 ? reduxState.profiles[0].id : -1,
+      rootFolder: reduxState.paths.length > 0 ? reduxState.paths[0].path : "",
       minimumAvailability: "announced",
       tags: [],
       wasCreated: true

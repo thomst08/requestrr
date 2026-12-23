@@ -148,6 +148,7 @@ function OverseerrMovieCategory(props) {
                   <div className="input-group-button">
                     <Dropdown
                       name="Radarr Instance"
+                      keepUnavailable={true}
                       value={props.category.serviceId}
                       items={reduxState.overseerr.radarrServiceSettings.radarrServices.map(x => { return { name: x.name, value: x.id } })}
                       onChange={newServiceId => setCategory("serviceId", newServiceId)} />
@@ -174,6 +175,13 @@ function OverseerrMovieCategory(props) {
                       </Alert>)
                       : null
                   }
+                  {
+                    reduxState.overseerr.radarrServiceSettings.radarrServices.length > 0 && !reduxState.overseerr.radarrServiceSettings.radarrServices.some(x => x.id === props.category.serviceId) ? (
+                      <Alert className="mt-3 mb-0 text-wrap " color="warning">
+                        <strong>A radarr instance is required.</strong>
+                      </Alert>)
+                      : null
+                  }
                 </Col>
               </Row>
               <Row>
@@ -181,6 +189,7 @@ function OverseerrMovieCategory(props) {
                   <div className="input-group-button">
                     <Dropdown
                       name="Path"
+                      keepUnavailable={true}
                       value={props.category.rootFolder}
                       items={reduxState.overseerr.radarrServiceSettings.radarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.radarrServiceSettings.radarrServices.filter(x => x.id === props.category.serviceId)[0].rootPaths.map(x => { return { name: x.name, value: x.name } }) : []}
                       onChange={newRootFolder => setCategory("rootFolder", newRootFolder)} />
@@ -207,11 +216,19 @@ function OverseerrMovieCategory(props) {
                       </Alert>)
                       : null
                   }
+                  {
+                    reduxState.overseerr.radarrServiceSettings.radarrServices.some(x => x.id === props.category.serviceId && x.rootPaths.length > 0 && !x.rootPaths.some(y => y.name === props.category.rootFolder)) ? (
+                      <Alert className="mt-3 mb-0 text-wrap " color="warning">
+                        <strong>A path is required.</strong>
+                      </Alert>)
+                      : null
+                  }
                 </Col>
                 <Col lg="6" className="mb-4">
                   <div className="input-group-button">
                     <Dropdown
                       name="Profile"
+                      keepUnavailable={true}
                       value={props.category.profileId}
                       items={reduxState.overseerr.radarrServiceSettings.radarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.radarrServiceSettings.radarrServices.filter(x => x.id === props.category.serviceId)[0].profiles.map(x => { return { name: x.name, value: x.id } }) : []}
                       onChange={newProfileId => setCategory("profileId", newProfileId)} />
@@ -235,6 +252,13 @@ function OverseerrMovieCategory(props) {
                     (reduxState.overseerr.radarrServiceSettings.radarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.radarrServiceSettings.radarrServices.filter(x => x.id === props.category.serviceId)[0].profiles.map(x => { return { name: x.name, value: x.id } }) : []).length === 0 ? (
                       <Alert className="mt-3 mb-0 text-wrap " color="warning">
                         <strong>Could not find any profiles.</strong>
+                      </Alert>)
+                      : null
+                  }
+                  {
+                    reduxState.overseerr.radarrServiceSettings.radarrServices.some(x => x.id === props.category.serviceId && x.profiles.length > 0 && !x.profiles.some(y => y.id === props.category.profileId)) ? (
+                      <Alert className="mt-3 mb-0 text-wrap " color="warning">
+                        <strong>A profile is required.</strong>
                       </Alert>)
                       : null
                   }

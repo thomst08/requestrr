@@ -166,6 +166,7 @@ function OverseerrTvShowCategory(props) {
                   <div className="input-group-button">
                     <Dropdown
                       name="Sonarr Instance"
+                      keepUnavailable={true}
                       value={props.category.serviceId}
                       items={reduxState.overseerr.sonarrServiceSettings.sonarrServices.map(x => { return { name: x.name, value: x.id } })}
                       onChange={newServiceId => setCategory("serviceId", newServiceId)} />
@@ -192,6 +193,13 @@ function OverseerrTvShowCategory(props) {
                       </Alert>)
                       : null
                   }
+                  {
+                    reduxState.overseerr.sonarrServiceSettings.sonarrServices.length > 0 && !reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? (
+                      <Alert className="mt-3 mb-0 text-wrap " color="warning">
+                        <strong>A sonarr instance is required.</strong>
+                      </Alert>)
+                      : null
+                  }
                 </Col>
               </Row>
               <Row>
@@ -199,6 +207,7 @@ function OverseerrTvShowCategory(props) {
                   <div className="input-group-button">
                     <Dropdown
                       name="Path"
+                      keepUnavailable={true}
                       value={props.category.rootFolder}
                       items={reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].rootPaths.map(x => { return { name: x.name, value: x.name } }) : []}
                       onChange={newRootFolder => setCategory("rootFolder", newRootFolder)} />
@@ -225,11 +234,19 @@ function OverseerrTvShowCategory(props) {
                       </Alert>)
                       : null
                   }
+                  {
+                    reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId && x.rootPaths.length > 0 && !x.rootPaths.some(y => y.name === props.category.rootFolder)) ? (
+                      <Alert className="mt-3 mb-0 text-wrap " color="warning">
+                        <strong>A path is required.</strong>
+                      </Alert>)
+                      : null
+                  }
                 </Col>
                 <Col lg="6" className="mb-4">
                   <div className="input-group-button">
                     <Dropdown
                       name="Profile"
+                      keepUnavailable={true}
                       value={props.category.profileId}
                       items={reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].profiles.map(x => { return { name: x.name, value: x.id } }) : []}
                       onChange={newProfileId => setCategory("profileId", newProfileId)} />
@@ -253,6 +270,13 @@ function OverseerrTvShowCategory(props) {
                     (reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId) ? reduxState.overseerr.sonarrServiceSettings.sonarrServices.filter(x => x.id === props.category.serviceId)[0].profiles.map(x => { return { name: x.name, value: x.id } }) : []).length === 0 ? (
                       <Alert className="mt-3 mb-0 text-wrap " color="warning">
                         <strong>Could not find any profiles.</strong>
+                      </Alert>)
+                      : null
+                  }
+                  {
+                    reduxState.overseerr.sonarrServiceSettings.sonarrServices.some(x => x.id === props.category.serviceId && x.profiles.length > 0 && !x.profiles.some(y => y.id === props.category.profileId)) ? (
+                      <Alert className="mt-3 mb-0 text-wrap " color="warning">
+                        <strong>A profile is required.</strong>
                       </Alert>)
                       : null
                   }

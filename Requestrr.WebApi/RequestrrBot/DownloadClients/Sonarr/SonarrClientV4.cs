@@ -307,6 +307,8 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr
                 throw new System.Exception($"An error occurred while requesting tv show \"{tvShow.Title}\" from Sonarr, could not find category with id {request.CategoryId}");
             }
 
+            _logger.LogIfCategoryIncomplete("Sonarr", category.Name, category.ProfileId, category.RootFolder);
+
             var response = await HttpGetAsync($"{BaseURL}/series/lookup?term=tvdb:{tvShow.TheTvDbId}");
             await response.ThrowIfNotSuccessfulAsync("SonarrSeriesLookup failed", x => x.error);
 

@@ -27,12 +27,14 @@ function OverseerrTvShowCategoryList(props) {
       newId = Math.floor((Math.random() * 900) + 1);
     }
 
+    const defaultService = reduxState.overseerr.sonarrServiceSettings.sonarrServices[0];
+
     let newCategory = {
       id: newId,
       name: "new-category",
-      serviceId: reduxState.overseerr.sonarrServiceSettings.sonarrServices.length > 0 ? reduxState.overseerr.sonarrServiceSettings.sonarrServices[0].id : -1,
-      profileId: -1,
-      rootFolder: "",
+      serviceId: defaultService?.id ?? -1,
+      profileId: defaultService?.profiles[0]?.id ?? -1,
+      rootFolder: defaultService?.rootPaths[0]?.name ?? "",
       tags: [],
       wasCreated: true
     };

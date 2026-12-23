@@ -9,6 +9,7 @@ import ValidatedTextbox from "../../Inputs/ValidatedTextbox"
 import Textbox from "../../Inputs/Textbox"
 import Dropdown from "../../Inputs/Dropdown"
 import RadarrCategoryList from "./RadarrCategoryList"
+import { isCategoryTargetValid } from "../categoryValidation"
 
 import {
   FormGroup,
@@ -70,7 +71,7 @@ function Radarr(props) {
 
   useEffect(() => {
     onValueChange();
-  }, [apiVersion, apiKey, hostname, port, baseUrl, monitorNewRequests, searchNewRequests, autoTagRequesters, useSSL]);
+  }, [apiVersion, apiKey, hostname, port, baseUrl, monitorNewRequests, searchNewRequests, autoTagRequesters, useSSL, reduxState.settings.categories]);
 
 
 
@@ -194,7 +195,7 @@ function Radarr(props) {
       isApiKeyValid
       && isHostnameValid
       && isPortValid
-      && reduxState.settings.categories.every(x => validateCategoryName(x.name))
+      && reduxState.settings.categories.every(x => validateCategoryName(x.name) && isCategoryTargetValid(x, reduxState.settings.profiles, reduxState.settings.paths.map(p => p.path)))
       && reduxState.settings.areProfilesValid
       && reduxState.settings.arePathsValid);
   };

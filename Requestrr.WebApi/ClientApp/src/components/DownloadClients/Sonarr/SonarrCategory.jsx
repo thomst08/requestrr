@@ -158,6 +158,7 @@ function SonarrCategory(props) {
                   <div className="input-group-button">
                     <Dropdown
                       name="Path"
+                      keepUnavailable={true}
                       value={props.category.rootFolder}
                       items={reduxState.sonarr.paths.map(x => { return { name: x.path, value: x.path } })}
                       onChange={newPath => setCategory("rootFolder", newPath)} />
@@ -185,7 +186,7 @@ function SonarrCategory(props) {
                       : null
                   }
                   {
-                    props.isSubmitted && reduxState.sonarr.paths.length === 0 ? (
+                    (props.isSubmitted || reduxState.sonarr.paths.length > 0) && !reduxState.sonarr.paths.some(x => x.path === props.category.rootFolder) ? (
                       <Alert className="mt-3 mb-0 text-wrap " color="warning">
                         <strong>A path is required.</strong>
                       </Alert>)
@@ -196,6 +197,7 @@ function SonarrCategory(props) {
                   <div className="input-group-button">
                     <Dropdown
                       name="Profile"
+                      keepUnavailable={true}
                       value={props.category.profileId}
                       items={reduxState.sonarr.profiles.map(x => { return { name: x.name, value: x.id } })}
                       onChange={newProfile => setCategory("profileId", newProfile)} />
@@ -223,7 +225,7 @@ function SonarrCategory(props) {
                       : null
                   }
                   {
-                    props.isSubmitted && reduxState.sonarr.profiles.length === 0 ? (
+                    (props.isSubmitted || reduxState.sonarr.profiles.length > 0) && !reduxState.sonarr.profiles.some(x => x.id === props.category.profileId) ? (
                       <Alert className="mt-3 mb-0 text-wrap " color="warning">
                         <strong>A profile is required.</strong>
                       </Alert>)

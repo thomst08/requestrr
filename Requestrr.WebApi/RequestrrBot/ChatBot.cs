@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
@@ -101,6 +102,8 @@ namespace Requestrr.WebApi.RequestrrBot
 
         public async void Start()
         {
+            DiagnosticListener.AllListeners.Subscribe(new DiscordReplyTimingLogger(_logger));
+
             _ = Task.Run(async () =>
             {
                 while (true)

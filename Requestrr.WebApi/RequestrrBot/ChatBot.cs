@@ -81,6 +81,7 @@ namespace Requestrr.WebApi.RequestrrBot
         private DateTime? _heartbeatSentAt = null;
         private const int UnrecoverableHeartbeatInterval = 4;
         private const int UnrecoverableDisconnectTimeoutMinutes = 10;
+        private const int DisallowedIntentsCloseCode = 4014;
 
         public ChatBot(IServiceProvider serviceProvider, ILogger<ChatBot> logger, DiscordSettingsProvider discordSettingsProvider, IRequestLogger requestLogger)
         {
@@ -430,6 +431,12 @@ namespace Requestrr.WebApi.RequestrrBot
             _isReconnecting = args.CloseCode < 4001 || args.CloseCode >= 5000;
             _socketClosedAt = DateTime.UtcNow;
             _logger.LogDebug($"Discord socket closed (code: {args.CloseCode}): {args.CloseMessage}");
+
+            if (args.CloseCode == DisallowedIntentsCloseCode)
+                _logger.LogError("Discord refused the bot because its intents are not turned on. Open your application in the Discord Developer Portal, go to \"Bot\" and turn on the Presence, Server Members and Message Content intents, then restart Requestrr.");
+            else if (!_isReconnecting)
+                _logger.LogError($"Discord refused the bot (code: {args.CloseCode}): {args.CloseMessage}");
+
             return Task.CompletedTask;
         }
 

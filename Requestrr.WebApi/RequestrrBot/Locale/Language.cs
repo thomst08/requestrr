@@ -37,7 +37,7 @@ namespace Requestrr.WebApi.RequestrrBot.Locale
 #if DEBUG
         public static string BuildVersion = "Development";
 #else
-        public static string BuildVersion = "v2.1.12";
+        public static string BuildVersion = "v2.1.13";
 #endif
 
         public string Error { get; set; }

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using DSharpPlus;
 using DSharpPlus.Entities;
 using DSharpPlus.EventArgs;
+using DSharpPlus.Net.WebSocket;
 using DSharpPlus.SlashCommands;
 using DSharpPlus.SlashCommands.EventArgs;
 using Microsoft.Extensions.DependencyInjection;
@@ -267,7 +268,15 @@ namespace Requestrr.WebApi.RequestrrBot
                         AutoReconnect = true,
                         MinimumLogLevel = LogLevel.Warning,
                         Intents = DiscordIntents.All,
-                        ReconnectIndefinitely = true
+                        ReconnectIndefinitely = true,
+                        // Full compression hides the messages from OnSocketMessage
+                        GatewayCompressionLevel = GatewayCompressionLevel.Payload,
+                        WebSocketClientFactory = proxy =>
+                        {
+                            var socketClient = WebSocketClient.CreateNew(proxy);
+                            socketClient.MessageReceived += OnSocketMessage;
+                            return socketClient;
+                        }
                     };
 
                     _client = new DiscordClient(config);
@@ -391,6 +400,14 @@ namespace Requestrr.WebApi.RequestrrBot
             return new[] { new KeyValuePair<ulong?, Type>(null, globalType) }
                 .Concat(_client.Guilds.Keys.Select(x => new KeyValuePair<ulong?, Type>(x, guildType)))
                 .ToArray();
+        }
+
+        private Task OnSocketMessage(IWebSocketClient socketClient, SocketMessageEventArgs args)
+        {
+            if (args is SocketTextMessageEventArgs message)
+                _client.FixEmptyHeartbeatRequest(message);
+
+            return Task.CompletedTask;
         }
 
         private Task Heartbeat(DiscordClient client, HeartbeatEventArgs args)

@@ -765,7 +765,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
 
                 var tvShow = JsonConvert.DeserializeObject<JSONMedia>(jsonResponse);
 
-                return (ConvertTvShow(tvShow, category.Is4K ? tvShow.MediaInfo?.Status4k : tvShow.MediaInfo?.Status), ConvertToTrackedTitle(tvShow));
+                return (ConvertTvShow(tvShow, category.Is4K), ConvertToTrackedTitle(tvShow));
             }
             catch (System.Exception ex)
             {
@@ -1111,8 +1111,10 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             };
         }
 
-        private TvShow ConvertTvShow(JSONMedia jsonMedia, MediaStatus? mediaInfo)
+        private TvShow ConvertTvShow(JSONMedia jsonMedia, bool is4K)
         {
+            var mediaInfo = is4K ? jsonMedia.MediaInfo?.Status4k : jsonMedia.MediaInfo?.Status;
+
             return new TvShow
             {
                 TheTvDbId = jsonMedia.Id,
@@ -1131,11 +1133,11 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                 HasEnded = !jsonMedia.InProduction,
                 Network = jsonMedia.Networks.FirstOrDefault()?.Name,
                 Status = jsonMedia.Status,
-                Seasons = ConvertSeasons(jsonMedia)
+                Seasons = ConvertSeasons(jsonMedia, is4K)
             };
         }
 
-        private TvSeason[] ConvertSeasons(JSONMedia jsonMedia)
+        private TvSeason[] ConvertSeasons(JSONMedia jsonMedia, bool is4K)
         {
             var seasons = jsonMedia.Seasons.Select(x =>
                 new NormalTvSeason
@@ -1153,6 +1155,7 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                     foreach (var season in seasons)
                     {
                         var request = jsonMedia.MediaInfo.Requests
+                            .Where(x => x.Is4K == is4K)
                             .Where(x => x.Seasons.Any(s => s.SeasonNumber == season.SeasonNumber))
                             .Where(x => x.Status == MediaRequestStatus.PENDING || x.Status == MediaRequestStatus.APPROVED)
                             .FirstOrDefault();
@@ -1170,11 +1173,12 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
                     foreach (var season in seasons)
                     {
                         var mediaSeason = jsonMedia.MediaInfo.Seasons.FirstOrDefault(x => x.SeasonNumber == season.SeasonNumber);
+                        var seasonStatus = is4K ? mediaSeason?.Status4k : mediaSeason?.Status;
 
-                        if (mediaSeason != null && (mediaSeason.Status == MediaStatus.PROCESSING || mediaSeason.Status == MediaStatus.PARTIALLY_AVAILABLE || mediaSeason.Status == MediaStatus.AVAILABLE))
+                        if (seasonStatus == MediaStatus.PROCESSING || seasonStatus == MediaStatus.PARTIALLY_AVAILABLE || seasonStatus == MediaStatus.AVAILABLE)
                         {
-                            season.IsAvailable = mediaSeason.Status == MediaStatus.AVAILABLE;
-                            season.IsRequested = ConvertRequestedState(mediaSeason.Status);
+                            season.IsAvailable = seasonStatus == MediaStatus.AVAILABLE;
+                            season.IsRequested = ConvertRequestedState(seasonStatus.Value);
                         }
                     }
                 }
@@ -1486,6 +1490,9 @@ namespace Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr
             /// Seerr changes an approved request to failed or completed later on, so every decided request that was not declined was approved
             /// </summary>
             public bool WasApproved => Status != MediaRequestStatus.PENDING && Status != MediaRequestStatus.DECLINED;
+
+            [JsonProperty("is4k")]
+            public bool Is4K { get; set; }
 
             [JsonProperty("type")]
             public string Type { get; set; }

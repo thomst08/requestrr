@@ -21,6 +21,7 @@ using Requestrr.WebApi.RequestrrBot.DownloadClients.Ombi;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
+using Requestrr.WebApi.RequestrrBot.Extensions;
 using Requestrr.WebApi.RequestrrBot.Locale;
 using Requestrr.WebApi.RequestrrBot.Logging;
 using Requestrr.WebApi.RequestrrBot.Movies;
@@ -75,6 +76,7 @@ namespace Requestrr.WebApi.RequestrrBot
         private const string DefaultApprovalEmojiApprove = "✅";
         private const string DefaultApprovalEmojiDeny = "❌";
         private DateTime? _socketClosedAt = null;
+        private bool _isReconnecting = false;
         private DateTime? _heartbeatSentAt = null;
         private const int UnrecoverableHeartbeatInterval = 4;
         private const int UnrecoverableDisconnectTimeoutMinutes = 10;
@@ -151,19 +153,7 @@ namespace Requestrr.WebApi.RequestrrBot
                         _logger.LogError(ex, "Error while restarting the bot: " + ex.Message);
                     }
 
-                    if (_client != null && _socketClosedAt.HasValue &&
-                        (DateTime.UtcNow - _socketClosedAt.Value).TotalMinutes >= UnrecoverableDisconnectTimeoutMinutes)
-                    {
-                        _logger.LogError($"Discord bot has been disconnected for over {UnrecoverableDisconnectTimeoutMinutes} minutes without reconnecting. Exiting process to allow container restart.");
-                        Environment.Exit(1);
-                    }
-
-                    if (_client != null && (DateTime.Now - _heartbeatSentAt.Value).TotalMinutes >=
-                        UnrecoverableHeartbeatInterval)
-                    {
-                        _logger.LogError("Discord bot heartbeat has been stopped. Restarting!");
-                        Environment.Exit(1);
-                    }
+                    await CheckConnectionAsync();
 
                     if (_client != null && DateTime.UtcNow - _lastOverseerrApprovalSyncAt >= OverseerrApprovalSyncInterval)
                     {
@@ -184,6 +174,59 @@ namespace Requestrr.WebApi.RequestrrBot
                     await Task.Delay(5000);
                 }
             });
+        }
+
+        /// <summary>
+        /// Gets the bot back online when DSharpPlus does not manage to reconnect by itself
+        /// </summary>
+        private async Task CheckConnectionAsync()
+        {
+            if (_client == null)
+                return;
+
+            try
+            {
+                if (!_socketClosedAt.HasValue)
+                {
+                    if ((DateTime.UtcNow - _heartbeatSentAt.Value).TotalMinutes >= UnrecoverableHeartbeatInterval)
+                    {
+                        _logger.LogError("Discord bot heartbeat has been stopped. Reconnecting!");
+                        AbortConnection();
+                    }
+                }
+                else if ((DateTime.UtcNow - _socketClosedAt.Value).TotalMinutes >= UnrecoverableDisconnectTimeoutMinutes)
+                {
+                    if (_isReconnecting)
+                    {
+                        // Only has an effect if an attempt is stuck, otherwise DSharpPlus keeps trying
+                        _logger.LogError("Discord bot is still disconnected, trying to reconnect.");
+                        AbortConnection();
+                        _socketClosedAt = DateTime.UtcNow;
+                    }
+                    else
+                    {
+                        _logger.LogError($"Discord bot has been disconnected for over {UnrecoverableDisconnectTimeoutMinutes} minutes without reconnecting. Creating a new connection.");
+                        await DisposeClient();
+                        _client = null;
+                        _slashCommands = null;
+                    }
+                }
+            }
+            catch (System.Exception ex)
+            {
+                _logger.LogError(ex, "Error while checking the connection to Discord: " + ex.Message);
+            }
+        }
+
+        private void AbortConnection()
+        {
+            _heartbeatSentAt = DateTime.UtcNow;
+
+            if (!_client.AbortConnection())
+            {
+                _logger.LogError("Could not reset the connection to Discord. Exiting process to allow container restart.");
+                Environment.Exit(1);
+            }
         }
 
         private async Task DisposeClient()
@@ -255,7 +298,7 @@ namespace Requestrr.WebApi.RequestrrBot
 
                     try
                     {
-                        _heartbeatSentAt = DateTime.Now;
+                        _heartbeatSentAt = DateTime.UtcNow;
                         _socketClosedAt = null;
                         await _client.ConnectAsync();
                         
@@ -352,12 +395,13 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private Task Heartbeat(DiscordClient client, HeartbeatEventArgs args)
         {
-            _heartbeatSentAt = DateTime.Now;
+            _heartbeatSentAt = DateTime.UtcNow;
             return Task.CompletedTask;
         }
 
         private Task OnSocketOpen(DiscordClient client, SocketEventArgs args)
         {
+            _heartbeatSentAt = DateTime.UtcNow;
             _socketClosedAt = null;
             _logger.LogDebug($"Discord socket reconnected ({DateTime.Now})");
             return Task.CompletedTask;
@@ -365,6 +409,8 @@ namespace Requestrr.WebApi.RequestrrBot
 
         private Task OnSocketClosed(DiscordClient client, SocketCloseEventArgs args)
         {
+            // DSharpPlus does not reconnect after the other codes, for example when the token or intents are refused
+            _isReconnecting = args.CloseCode < 4001 || args.CloseCode >= 5000;
             _socketClosedAt = DateTime.UtcNow;
             _logger.LogDebug($"Discord socket closed (code: {args.CloseCode}): {args.CloseMessage}");
             return Task.CompletedTask;

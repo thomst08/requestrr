@@ -25,6 +25,8 @@ namespace Requestrr.WebApi.RequestrrBot
 {
     public static class SlashCommandBuilder
     {
+        private const int MaxCommandsPerGroup = 25;
+
         public enum CommandType
         {
             Misc, Movie, Tv, IssueMovie, IssueTv, Music
@@ -83,7 +85,9 @@ namespace Requestrr.WebApi.RequestrrBot
             if (compilationResult.Success)
             {
                 var asm = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
-                return asm.GetType("Requestrr.WebApi.RequestrrBot.SlashCommands");
+                var slashCommandType = asm.GetType("Requestrr.WebApi.RequestrrBot.SlashCommands");
+                ValidateCommandCount(slashCommandType);
+                return slashCommandType;
             }
             else
             {
@@ -95,6 +99,21 @@ namespace Requestrr.WebApi.RequestrrBot
             }
 
             throw new Exception("Failed to build SlashCommands assembly.");
+        }
+
+        /// <summary>
+        /// Discord refuses all commands when one group has too many, without saying which one
+        /// </summary>
+        private static void ValidateCommandCount(Type slashCommandType)
+        {
+            foreach (var groupType in slashCommandType.GetNestedTypes())
+            {
+                var groupName = groupType.GetCustomAttribute<SlashCommandGroupAttribute>()?.Name;
+                var commandCount = groupType.GetMethods().Count(x => x.GetCustomAttribute<SlashCommandAttribute>() != null);
+
+                if (groupName != null && commandCount > MaxCommandsPerGroup)
+                    throw new Exception($"There are {commandCount} commands under \"/{groupName}\", but Discord only allows {MaxCommandsPerGroup}. Each movie, TV show and music category adds a command, please remove {commandCount - MaxCommandsPerGroup} of them.");
+            }
         }
 
         private static string GetCode(DiscordSettings settings, RadarrSettings radarrSettings, SonarrSettings sonarrSettings, OverseerrSettings overseerrSettings, OmbiSettings ombiSettings, LidarrSettings lidarrSettings)

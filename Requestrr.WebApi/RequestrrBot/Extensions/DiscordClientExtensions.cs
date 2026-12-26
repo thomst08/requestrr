@@ -1,7 +1,13 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Net.WebSockets;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using DSharpPlus;
 using DSharpPlus.EventArgs;
+using DSharpPlus.Exceptions;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
 
 namespace Requestrr.WebApi.RequestrrBot.Extensions
@@ -44,6 +50,49 @@ namespace Requestrr.WebApi.RequestrrBot.Extensions
 
             payload["d"] = (long)_lastSequenceField.GetValue(discordClient);
             _messageField.SetValue(message, payload.ToString());
+        }
+
+        /// <summary>
+        /// Finds the users that are no longer in any of the guilds. Discord does not send every member of a large guild,
+        /// so users missing from the member list are looked up first. DSharpPlus adds the ones it finds to the member list.
+        /// </summary>
+        /// <returns>Only users that Discord confirmed are not in any of the guilds</returns>
+        public static async Task<HashSet<ulong>> FindRemovedUsersAsync(this DiscordClient discordClient, IEnumerable<ulong> userIds, ILogger logger, CancellationToken token)
+        {
+            var currentMembers = new HashSet<ulong>(discordClient.Guilds.SelectMany(x => x.Value.Members).Select(x => x.Value.Id));
+            var removedUsers = new HashSet<ulong>();
+
+            foreach (var userId in userIds.Except(currentMembers))
+            {
+                var isRemoved = true;
+
+                foreach (var guild in discordClient.Guilds.Values)
+                {
+                    if (token.IsCancellationRequested)
+                        return removedUsers;
+
+                    try
+                    {
+                        await guild.GetMemberAsync(userId);
+                        isRemoved = false;
+                    }
+                    catch (NotFoundException)
+                    {
+                        // Ignore and keep searching other guilds
+                    }
+                    catch (System.Exception ex)
+                    {
+                        // Discord could not tell if the user has left, keep the notification for the next check
+                        isRemoved = false;
+                        logger.LogError(ex, $"An error occurred while looking up user with ID {userId} in server \"{guild.Name}\": " + ex.Message);
+                    }
+                }
+
+                if (isRemoved)
+                    removedUsers.Add(userId);
+            }
+
+            return removedUsers;
         }
     }
 }

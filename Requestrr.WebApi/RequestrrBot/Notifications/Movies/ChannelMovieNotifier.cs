@@ -8,6 +8,7 @@ using DSharpPlus;
 using DSharpPlus.Entities;
 using Microsoft.Extensions.Logging;
 using Requestrr.WebApi.RequestrrBot.ChatClients.Discord;
+using Requestrr.WebApi.RequestrrBot.Extensions;
 using Requestrr.WebApi.RequestrrBot.Locale;
 using Requestrr.WebApi.RequestrrBot.Movies;
 
@@ -37,7 +38,7 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                 var userNotified = new HashSet<ulong>();
 
                 var channels = GetNotificationChannels();
-                HandleRemovedUsers(discordUserIds, userNotified, token);
+                await HandleRemovedUsersAsync(discordUserIds, userNotified, token);
 
                 foreach (var channel in channels)
                 {
@@ -70,15 +71,10 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications.Movies
                 .ToArray();
         }
 
-        private void HandleRemovedUsers(HashSet<ulong> discordUserIds, HashSet<ulong> userNotified, CancellationToken token)
+        private async Task HandleRemovedUsersAsync(HashSet<ulong> discordUserIds, HashSet<ulong> userNotified, CancellationToken token)
         {
-            var currentMembers = new HashSet<ulong>(_discordClient.Guilds.SelectMany(x => x.Value.Members).Select(x => x.Value.Id));
-
-            foreach (var missingUserIds in discordUserIds.Except(currentMembers))
+            foreach (var missingUserIds in await _discordClient.FindRemovedUsersAsync(discordUserIds, _logger, token))
             {
-                if (token.IsCancellationRequested)
-                    return;
-
                 userNotified.Add(missingUserIds);
                 _logger.LogWarning($"Removing movie notification for user with ID {missingUserIds} as it could not be found in any of the guilds.");
             }

@@ -3,17 +3,17 @@ using System;
 namespace Requestrr.WebApi.RequestrrBot.Notifications
 {
     /// <summary>
-    /// What is remembered about a movie or tv show that has notifications
+    /// What is remembered about a movie, tv show or book that has notifications
     /// </summary>
     public class TrackedTitle
     {
         /// <summary>
-        /// TMDB or TVDB ID the notifications are saved under
+        /// TMDB, TVDB or Goodreads ID the notifications are saved under
         /// </summary>
         public int Id { get; set; }
 
         /// <summary>
-        /// ID the download client can find the title by when the TMDB or TVDB ID changes, its own ID or for Overseerr the IMDb or TVDB ID
+        /// ID the download client can find the title by when the TMDB, TVDB or Goodreads ID changes, its own ID or for Overseerr the IMDb or TVDB ID
         /// </summary>
         public string ClientId { get; set; }
         public string ImdbId { get; set; }

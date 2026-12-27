@@ -31,6 +31,8 @@ using System.Threading;
 using Microsoft.AspNetCore.Http.Features;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.Music;
+using Requestrr.WebApi.RequestrrBot.Books;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Readarr;
 
 namespace Requestrr.WebApi
 {
@@ -100,6 +102,7 @@ namespace Requestrr.WebApi
             services.AddSingleton<TvShowsSettingsProvider>();
             services.AddSingleton<MoviesSettingsProvider>();
             services.AddSingleton<MusicSettingsProvider>();
+            services.AddSingleton<BooksSettingsProvider>();
             services.AddSingleton<OmbiSettingsProvider>();
             services.AddSingleton<OverseerrSettingsProvider>();
             services.AddSingleton<BotClientSettingsProvider>();
@@ -110,6 +113,7 @@ namespace Requestrr.WebApi
             services.AddSingleton<RadarrSettingsProvider>();
             services.AddSingleton<SonarrSettingsProvider>();
             services.AddSingleton<LidarrSettingsProvider>();
+            services.AddSingleton<ReadarrSettingsProvider>();
             services.AddSingleton<Requestrr.WebApi.Controllers.Logging.LoggingSettingsProvider>();
             services.AddSingleton<Requestrr.WebApi.Controllers.Logging.LoggingSettingsRepository>();
             services.AddSingleton<Requestrr.WebApi.RequestrrBot.Logging.IRequestLogger, Requestrr.WebApi.RequestrrBot.Logging.RequestLogger>();

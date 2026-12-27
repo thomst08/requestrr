@@ -71,16 +71,18 @@ namespace Requestrr.WebApi.Controllers.Logging
             var movieRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequest || l.LogType == RequestLogType.MovieRequestApproved);
             var tvShowRequests = recentLogs.Count(l => l.LogType == RequestLogType.TvShowRequest || l.LogType == RequestLogType.TvShowRequestApproved);
             var musicRequests = recentLogs.Count(l => l.LogType == RequestLogType.MusicRequest);
-            var deniedRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequestDenied || l.LogType == RequestLogType.TvShowRequestDenied || l.LogType == RequestLogType.MusicRequestDenied
+            var bookRequests = recentLogs.Count(l => l.LogType == RequestLogType.BookRequest);
+            var deniedRequests = recentLogs.Count(l => l.LogType == RequestLogType.MovieRequestDenied || l.LogType == RequestLogType.TvShowRequestDenied || l.LogType == RequestLogType.MusicRequestDenied || l.LogType == RequestLogType.BookRequestDenied
                 || l.LogType == RequestLogType.MovieRequestDeclined || l.LogType == RequestLogType.TvShowRequestDeclined);
 
             var stats = new
             {
                 // Only finished requests count, so a pending request that is later approved is not counted twice
-                totalRequests = movieRequests + tvShowRequests + musicRequests + deniedRequests,
+                totalRequests = movieRequests + tvShowRequests + musicRequests + bookRequests + deniedRequests,
                 movieRequests,
                 tvShowRequests,
                 musicRequests,
+                bookRequests,
                 deniedRequests,
                 issuesReported = recentLogs.Count(l => l.LogType == RequestLogType.MovieIssueReported || l.LogType == RequestLogType.TvShowIssueReported),
                 topUsers = recentLogs

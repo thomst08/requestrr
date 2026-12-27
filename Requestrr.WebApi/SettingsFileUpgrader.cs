@@ -7,6 +7,7 @@ using Newtonsoft.Json.Linq;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Overseerr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Readarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 
 namespace Requestrr.WebApi
@@ -396,6 +397,50 @@ namespace Requestrr.WebApi
                 var discordObj = (JObject)settingsJson["ChatClients"]["Discord"];
                 if (discordObj.Property("RequestApprovalDeleteAdminMessages") == null)
                     discordObj.Add("RequestApprovalDeleteAdminMessages", false);
+
+                File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
+            }
+
+
+            if (settingsJson.Version.ToString().Equals("2.1.7", StringComparison.InvariantCultureIgnoreCase))
+            {
+                settingsJson.Version = "2.1.8";
+
+                ReadarrSettings readarrBlankSettings = new ReadarrSettings
+                {
+                    Hostname = string.Empty,
+                    Port = 8787,
+                    ApiKey = string.Empty,
+                    BaseUrl = string.Empty,
+                    Categories = new ReadarrCategory[]
+                    {
+                        new ReadarrCategory
+                        {
+                            Id = 0,
+                            Name = "book",
+                            ProfileId = 1,
+                            MetadataProfileId = 1,
+                            RootFolder = string.Empty,
+                            Tags = Array.Empty<int>(),
+                        }
+                    },
+                    SearchNewRequests = true,
+                    MonitorNewRequests = true,
+                    UseSSL = false,
+                    Version = "1"
+                };
+
+                var downloadClientsObj = (JObject)settingsJson["DownloadClients"];
+                if (downloadClientsObj.Property("Readarr") == null)
+                    downloadClientsObj.Add("Readarr", JToken.FromObject(readarrBlankSettings));
+
+                var rootObj = (JObject)settingsJson;
+                if (rootObj.Property("Books") == null)
+                    rootObj.Add("Books", JToken.FromObject(new { Client = "Disabled" }));
+
+                var discordObj = (JObject)settingsJson["ChatClients"]["Discord"];
+                if (discordObj.Property("BookRoles") == null)
+                    discordObj.Add("BookRoles", JToken.FromObject(new List<string>()));
 
                 File.WriteAllText(settingsFilePath, JsonConvert.SerializeObject(settingsJson));
             }

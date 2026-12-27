@@ -14,6 +14,7 @@ namespace Requestrr.WebApi.config
         public string[] TvShowRoles { get; set; }
         public string[] MovieRoles { get; set; }
         public string[] MusicRoles { get; set; }
+        public string[] BookRoles { get; set; }
         public string[] MonitoredChannels { get; set; }
         public string[] RequestApprovalAdminRoleIds { get; set; }
         public string[] RequestApprovalAdminChannelIds { get; set; }

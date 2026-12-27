@@ -22,6 +22,9 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
         MovieRequestDeclined,
         TvShowRequestPending,
         TvShowRequestApproved,
-        TvShowRequestDeclined
+        TvShowRequestDeclined,
+        BookRequest,
+        BookRequestDenied,
+        BookNotificationSubscribed
     }
 }

@@ -20,6 +20,7 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                 settings.ChatClients.Discord.TvShowRoles = JToken.FromObject(chatClientsSettings.Discord.TvShowRoles);
                 settings.ChatClients.Discord.MovieRoles = JToken.FromObject(chatClientsSettings.Discord.MovieRoles);
                 settings.ChatClients.Discord.MusicRoles = JToken.FromObject(chatClientsSettings.Discord.MusicRoles);
+                settings.ChatClients.Discord.BookRoles = JToken.FromObject(chatClientsSettings.Discord.BookRoles);
                 settings.ChatClients.Discord.RequestApprovalAdminRoleIds = JToken.FromObject(chatClientsSettings.Discord.RequestApprovalAdminRoleIds);
                 settings.ChatClients.Discord.RequestApprovalAdminChannelIds = JToken.FromObject(chatClientsSettings.Discord.RequestApprovalAdminChannelIds);
                 settings.ChatClients.Discord.RequestApprovalAdminChannelAllRequests = chatClientsSettings.Discord.RequestApprovalAdminChannelAllRequests;

@@ -26,9 +26,9 @@ namespace Requestrr.WebApi.RequestrrBot.Notifications
         }
 
         /// <summary>
-        /// Adds the result for one title, a missing title is searched again by its client ID in case its TMDB or TVDB ID was changed
+        /// Adds the result for one title, a missing title is searched again by its client ID in case its TMDB, TVDB or Goodreads ID was changed
         /// </summary>
-        /// <param name="id">TMDB or TVDB ID that was checked</param>
+        /// <param name="id">TMDB, TVDB or Goodreads ID that was checked</param>
         /// <param name="title">Title in the download client, null if it does not have it</param>
         /// <param name="findByClientIdAsync">Finds a title by client ID, returns null if there is none</param>
         public async Task AddResultAsync(int id, TrackedTitle title, Func<string, Task<TrackedTitle>> findByClientIdAsync)

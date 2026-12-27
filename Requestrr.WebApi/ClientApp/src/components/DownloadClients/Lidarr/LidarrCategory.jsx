@@ -99,7 +99,7 @@ function LidarrCategory(props) {
         newNameErrorMessage = "All categories must have different names.";
         newIsNameValid = false;
       } else if (reduxState.otherCategories.filter(c => c.toLowerCase().trim() === value.toLowerCase().trim()).length > 0) {
-        newNameErrorMessage = "This category has matched a category in Movies or TV Shows, this must have different names.";
+        newNameErrorMessage = "This category has matched a category in Movies, TV Shows or Books, this must have different names.";
         newIsNameValid = false;
       }
     } else {

@@ -2,8 +2,10 @@
 using Microsoft.AspNetCore.Mvc;
 using Requestrr.WebApi.config;
 using Requestrr.WebApi.Controllers.DownloadClients.Lidarr;
+using Requestrr.WebApi.RequestrrBot.Books;
 using Requestrr.WebApi.RequestrrBot.DownloadClients;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Radarr;
+using Requestrr.WebApi.RequestrrBot.DownloadClients.Readarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
 using Requestrr.WebApi.RequestrrBot.Locale;
 using Requestrr.WebApi.RequestrrBot.Movies;
@@ -24,6 +26,7 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
         private readonly MusicSettings _musicSettings;
         private readonly MoviesSettings _moviesSettings;
         private readonly TvShowsSettings _tvShowsSettings;
+        private readonly BooksSettings _booksSettings;
         private readonly DownloadClientsSettings _downloadClientsSettings;
         private readonly IHttpClientFactory _httpClientFactory;
 
@@ -32,12 +35,14 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
             MusicSettingsProvider musicSettingsProvider,
             MoviesSettingsProvider moviesSettingsProvider,
             TvShowsSettingsProvider tvShowsSettingsProvider,
+            BooksSettingsProvider booksSettingsProvider,
             DownloadClientsSettingsProvider downloadClientsSettingsProvider )
         {
             _httpClientFactory = httpClientFactory;
             _musicSettings = musicSettingsProvider.Provide();
             _moviesSettings = moviesSettingsProvider.Provide();
             _tvShowsSettings = tvShowsSettingsProvider.Provide();
+            _booksSettings = booksSettingsProvider.Provide();
             _downloadClientsSettings = downloadClientsSettingsProvider.Provide();
         }
 
@@ -85,6 +90,16 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
                     break;
                 case "Ombi":
                     otherCategories.Add(Language.Current.DiscordCommandTvRequestTitleName.ToLower());
+                    break;
+            }
+
+            switch (_booksSettings.Client)
+            {
+                case "Readarr":
+                    foreach (ReadarrCategory category in _downloadClientsSettings.Readarr.Categories)
+                    {
+                        otherCategories.Add(category.Name.ToLower());
+                    }
                     break;
             }
 

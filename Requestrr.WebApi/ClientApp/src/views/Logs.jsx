@@ -63,6 +63,9 @@ const logTypes = [
   { id: "MusicRequest", name: "Music Requests" },
   { id: "MusicRequestDenied", name: "Music Denied" },
   { id: "MusicNotificationSubscribed", name: "Music Notifications" },
+  { id: "BookRequest", name: "Book Requests" },
+  { id: "BookRequestDenied", name: "Book Denied" },
+  { id: "BookNotificationSubscribed", name: "Book Notifications" },
 ];
 
 
@@ -222,7 +225,10 @@ function Logs() {
       "TvShowNotificationSubscribed": { color: "info", text: "TV Notification" },
       "MusicRequest": { color: "success", text: "Music Request" },
       "MusicRequestDenied": { color: "danger", text: "Music Denied" },
-      "MusicNotificationSubscribed": { color: "info", text: "Music Notification" }
+      "MusicNotificationSubscribed": { color: "info", text: "Music Notification" },
+      "BookRequest": { color: "success", text: "Book Request" },
+      "BookRequestDenied": { color: "danger", text: "Book Denied" },
+      "BookNotificationSubscribed": { color: "info", text: "Book Notification" }
     };
     
     const config = typeMap[logType] || { color: "secondary", text: logType };
@@ -305,6 +311,23 @@ function Logs() {
                     <Col className="col-auto">
                       <div className="icon icon-shape bg-green text-white rounded-circle shadow">
                         <i className="fas fa-music" />
+                      </div>
+                    </Col>
+                  </Row>
+                </CardBody>
+              </Card>
+            </Col>
+            <Col lg md="6">
+              <Card className="card-stats mb-4 mb-xl-0">
+                <CardBody>
+                  <Row>
+                    <div className="col">
+                      <span className="h2 font-weight-bold mb-0">{stats.bookRequests}</span>
+                      <h5 className="card-title text-uppercase text-muted mb-0">Books</h5>
+                    </div>
+                    <Col className="col-auto">
+                      <div className="icon icon-shape bg-pink text-white rounded-circle shadow">
+                        <i className="fas fa-book" />
                       </div>
                     </Col>
                   </Row>

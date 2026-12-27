@@ -39,6 +39,7 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                 TvShowRoles = _chatClientsSettings.Discord.TvShowRoles ?? Array.Empty<string>(),
                 MovieRoles = _chatClientsSettings.Discord.MovieRoles ?? Array.Empty<string>(),
                 MusicRoles = _chatClientsSettings.Discord.MusicRoles ?? Array.Empty<string>(),
+                BookRoles = _chatClientsSettings.Discord.BookRoles ?? Array.Empty<string>(),
                 RequestApprovalAdminRoleIds = _chatClientsSettings.Discord.RequestApprovalAdminRoleIds ?? Array.Empty<string>(),
                 RequestApprovalAdminChannelIds = _chatClientsSettings.Discord.RequestApprovalAdminChannelIds ?? Array.Empty<string>(),
                 RequestApprovalAdminChannelAllRequests = _chatClientsSettings.Discord.RequestApprovalAdminChannelAllRequests,
@@ -146,6 +147,11 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                 return BadRequest("Invalid music roles, please make sure to enter the discord role ids.");
             }
 
+            if (model.BookRoles.Any(x => !ulong.TryParse(x, System.Globalization.NumberStyles.Integer, null, out _)))
+            {
+                return BadRequest("Invalid book roles, please make sure to enter the discord role ids.");
+            }
+
             if (model.NotificationChannels.Any(x => !ulong.TryParse(x, System.Globalization.NumberStyles.Integer, null, out _)))
             {
                 return BadRequest("Invalid notification channels, please make sure to enter the discord channel ids.");
@@ -172,6 +178,7 @@ namespace Requestrr.WebApi.Controllers.ChatClients
             _chatClientsSettings.Discord.TvShowRoles = (model.TvShowRoles ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();
             _chatClientsSettings.Discord.MovieRoles = (model.MovieRoles ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();
             _chatClientsSettings.Discord.MusicRoles = (model.MusicRoles ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();
+            _chatClientsSettings.Discord.BookRoles = (model.BookRoles ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();
             _chatClientsSettings.Discord.RequestApprovalAdminRoleIds = (model.RequestApprovalAdminRoleIds ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();
             _chatClientsSettings.Discord.RequestApprovalAdminChannelIds = (model.RequestApprovalAdminChannelIds ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToArray();
             _chatClientsSettings.Discord.RequestApprovalAdminChannelAllRequests = model.RequestApprovalAdminChannelAllRequests;

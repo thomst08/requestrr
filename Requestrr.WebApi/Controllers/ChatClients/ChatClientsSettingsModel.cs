@@ -23,6 +23,8 @@ namespace Requestrr.WebApi.Controllers.ChatClients
 
         public string[] MusicRoles { get; set; }
 
+        public string[] BookRoles { get; set; }
+
         public string[] RequestApprovalAdminRoleIds { get; set; }
 
         public string[] RequestApprovalAdminChannelIds { get; set; }

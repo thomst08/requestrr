@@ -198,5 +198,28 @@ namespace Requestrr.WebApi.RequestrrBot
                 _hasChanged = true;
             }
         }
+
+        public static void ClearAllBookNotifications()
+        {
+            lock (_lock)
+            {
+                _cachedNotifications.Books = JToken.FromObject(Array.Empty<int>());
+                _hasChanged = true;
+            }
+        }
+
+        public static void WriteBooks(Dictionary<string, int[]> booksNotifications)
+        {
+            lock (_lock)
+            {
+                _cachedNotifications.Books = JToken.FromObject(booksNotifications.Select(x => new
+                {
+                    UserId = x.Key,
+                    BookIds = x.Value
+                }).ToArray());
+
+                _hasChanged = true;
+            }
+        }
     }
 }

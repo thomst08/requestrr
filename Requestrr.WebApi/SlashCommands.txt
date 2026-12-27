@@ -10,6 +10,7 @@ using Requestrr.WebApi.RequestrrBot.ChatClients.Discord;
 using Requestrr.WebApi.RequestrrBot.Movies;
 using Requestrr.WebApi.RequestrrBot.TvShows;
 using Requestrr.WebApi.RequestrrBot.Music;
+using Requestrr.WebApi.RequestrrBot.Books;
 using Requestrr.WebApi.RequestrrBot.Locale;
 using System.Collections.Generic;
 
@@ -145,6 +146,27 @@ namespace Requestrr.WebApi.RequestrrBot
                 }
             }
             [MUSIC_COMMAND_END]
+
+            [BOOK_COMMAND_START]
+            [SlashCommand("[REQUEST_BOOK_TITLE_NAME]", "[REQUEST_BOOK_TITLE_DESCRIPTION]")]
+            [RequireRoles(new ulong[] { [REQUIRED_BOOK_ROLE_IDS] })]
+            [RequireChannels(new ulong[] { [REQUIRED_CHANNEL_IDS] })]
+            public async Task BookByTitle[BOOK_CATEGORY_ID](InteractionContext ctx, [Option("[REQUEST_BOOK_TITLE_OPTION_NAME]", "[REQUEST_BOOK_TITLE_OPTION_DESCRIPTION]")] string bookTitle)
+            {
+                try
+                {
+                    var settings = _serviceProvider.Get<DiscordSettingsProvider>().Provide();
+                    await ctx.CreateResponseAsync(InteractionResponseType.ChannelMessageWithSource, new DiscordInteractionResponseBuilder().AsEphemeral(settings.AutomaticallyPurgeCommandMessages).WithContent(Language.Current.DiscordCommandBookSearching.ReplaceTokens(LanguageTokens.BookTitle, bookTitle.Trim())));
+
+                    var workFlow = _serviceProvider.Get<BookWorkflowFactory>().CreateRequestingWorkflow(ctx.Interaction, [BOOK_CATEGORY_ID]);
+                    await workFlow.SearchBookAsync(bookTitle.Trim());
+                }
+                catch (System.Exception ex)
+                {
+                    _logger.LogError(ex, $"Error while searching books with title {bookTitle} : " + ex.Message);
+                }
+            }
+            [BOOK_COMMAND_END]
         }
         [REQUEST_COMMAND_END]
 

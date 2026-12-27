@@ -8,6 +8,7 @@ using Requestrr.WebApi.config;
 using Requestrr.WebApi.Controllers.DownloadClients.Ombi;
 using Requestrr.WebApi.Controllers.DownloadClients.Overseerr;
 using Requestrr.WebApi.Controllers.DownloadClients.Radarr;
+using Requestrr.WebApi.RequestrrBot.Books;
 using Requestrr.WebApi.RequestrrBot.DownloadClients;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Lidarr;
 using Requestrr.WebApi.RequestrrBot.DownloadClients.Sonarr;
@@ -27,6 +28,7 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
         private readonly MoviesSettings _moviesSettings;
         private readonly TvShowsSettings _tvShowsSettings;
         private readonly MusicSettings _musicSettings;
+        private readonly BooksSettings _booksSettings;
         private readonly DownloadClientsSettings _downloadClientsSettings;
         private readonly IHttpClientFactory _httpClientFactory;
 
@@ -35,11 +37,13 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
             MoviesSettingsProvider moviesSettingsProvider,
             TvShowsSettingsProvider tvShowsSettingsProvider,
             MusicSettingsProvider musicSettingsProvider,
+            BooksSettingsProvider booksSettingsProvider,
             DownloadClientsSettingsProvider downloadClientsSettingsProvider)
         {
             _moviesSettings = moviesSettingsProvider.Provide();
             _tvShowsSettings = tvShowsSettingsProvider.Provide();
             _musicSettings = musicSettingsProvider.Provide();
+            _booksSettings = booksSettingsProvider.Provide();
             _downloadClientsSettings = downloadClientsSettingsProvider.Provide();
             _httpClientFactory = httpClientFactory;
         }
@@ -79,6 +83,15 @@ namespace Requestrr.WebApi.Controllers.DownloadClients
                     break;
             }
 
+            switch (_booksSettings.Client)
+            {
+                case "Readarr":
+                    foreach (RequestrrBot.DownloadClients.Readarr.ReadarrCategory category in _downloadClientsSettings.Readarr.Categories)
+                    {
+                        otherCategories.Add(category.Name.ToLower());
+                    }
+                    break;
+            }
 
             return Ok(new MovieSettingsModel
             {

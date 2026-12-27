@@ -158,6 +158,38 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
             await WriteLogEntryAsync(logEntry);
         }
 
+        public async Task LogBookRequestAsync(string userId, string username, string bookTitle, string bookId, string category, bool success, string reason = null)
+        {
+            var logEntry = new RequestLogEntry
+            {
+                UserId = userId,
+                Username = username,
+                LogType = success ? RequestLogType.BookRequest : RequestLogType.BookRequestDenied,
+                Title = bookTitle,
+                Details = $"Goodreads ID: {bookId}",
+                Category = category,
+                Success = success,
+                Reason = reason
+            };
+
+            await WriteLogEntryAsync(logEntry);
+        }
+
+        public async Task LogBookNotificationAsync(string userId, string username, string bookTitle, string bookId)
+        {
+            var logEntry = new RequestLogEntry
+            {
+                UserId = userId,
+                Username = username,
+                LogType = RequestLogType.BookNotificationSubscribed,
+                Title = bookTitle,
+                Details = $"Goodreads ID: {bookId}",
+                Success = true
+            };
+
+            await WriteLogEntryAsync(logEntry);
+        }
+
         public async Task LogMoviePendingAsync(string userId, string username, string movieTitle, int theMovieDbId, string category, int requestId)
         {
             var logEntry = new RequestLogEntry
@@ -370,6 +402,9 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
                 RequestLogType.MusicRequest => "🎵 Music Requested",
                 RequestLogType.MusicRequestDenied => "🚫 Music Request Denied",
                 RequestLogType.MusicNotificationSubscribed => "🔔 Music Notification Subscribed",
+                RequestLogType.BookRequest => "📚 Book Requested",
+                RequestLogType.BookRequestDenied => "🚫 Book Request Denied",
+                RequestLogType.BookNotificationSubscribed => "🔔 Book Notification Subscribed",
                 RequestLogType.MovieRequestPending => "⏳ Movie Request Pending Approval",
                 RequestLogType.MovieRequestApproved => "✅ Movie Request Approved",
                 RequestLogType.MovieRequestDeclined => "🚫 Movie Request Declined",
@@ -384,13 +419,13 @@ namespace Requestrr.WebApi.RequestrrBot.Logging
         {
             return logType switch
             {
-                RequestLogType.MovieRequest or RequestLogType.TvShowRequest or RequestLogType.MusicRequest
+                RequestLogType.MovieRequest or RequestLogType.TvShowRequest or RequestLogType.MusicRequest or RequestLogType.BookRequest
                     or RequestLogType.MovieRequestApproved or RequestLogType.TvShowRequestApproved => DiscordColor.Green,
-                RequestLogType.MovieRequestDenied or RequestLogType.TvShowRequestDenied or RequestLogType.MusicRequestDenied
+                RequestLogType.MovieRequestDenied or RequestLogType.TvShowRequestDenied or RequestLogType.MusicRequestDenied or RequestLogType.BookRequestDenied
                     or RequestLogType.MovieRequestDeclined or RequestLogType.TvShowRequestDeclined => DiscordColor.Red,
                 RequestLogType.MovieRequestPending or RequestLogType.TvShowRequestPending => DiscordColor.Gold,
                 RequestLogType.MovieIssueReported or RequestLogType.TvShowIssueReported => DiscordColor.Orange,
-                RequestLogType.MovieNotificationSubscribed or RequestLogType.TvShowNotificationSubscribed or RequestLogType.MusicNotificationSubscribed => DiscordColor.Blue,
+                RequestLogType.MovieNotificationSubscribed or RequestLogType.TvShowNotificationSubscribed or RequestLogType.MusicNotificationSubscribed or RequestLogType.BookNotificationSubscribed => DiscordColor.Blue,
                 _ => DiscordColor.Gray
             };
         }

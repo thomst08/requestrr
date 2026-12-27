@@ -68,6 +68,7 @@ function ChatClients(props) {
   const [tvShowRoles, setTvShowRoles] = useState([]);
   const [movieRoles, setMovieRoles] = useState([]);
   const [musicRoles, setMusicRoles] = useState([]);
+  const [bookRoles, setBookRoles] = useState([]);
 
   const [requestApprovalEnabled, setRequestApprovalEnabled] = useState(false);
   const [requestApprovalAdminRoleIds, setRequestApprovalAdminRoleIds] = useState([]);
@@ -100,6 +101,7 @@ function ChatClients(props) {
         setTvShowRoles(data.payload.tvShowRoles);
         setMovieRoles(data.payload.movieRoles);
         setMusicRoles(data.payload.musicRoles);
+        setBookRoles(data.payload.bookRoles);
         setRequestApprovalEnabled(data.payload.requestApprovalEnabled)
         setRequestApprovalAdminRoleIds(data.payload.requestApprovalAdminRoleIds || []);
         setRequestApprovalAdminChannelIds(data.payload.requestApprovalAdminChannelIds || []);
@@ -204,6 +206,7 @@ function ChatClients(props) {
           tvShowRoles: tvShowRoles,
           movieRoles: movieRoles,
           musicRoles: musicRoles,
+          bookRoles: bookRoles,
           requestApprovalEnabled: requestApprovalEnabled,
           requestApprovalAdminRoleIds: requestApprovalAdminRoleIds,
           requestApprovalAdminChannelIds: requestApprovalAdminChannelIds,
@@ -473,6 +476,25 @@ function ChatClients(props) {
                               return {name: x, id: x}
                             })}
                             onChange={newMusicRoles => setMusicRoles(newMusicRoles.filter(x => /\S/.test(x.id)).map(x => x.id.trim()))}/>
+                        </FormGroup>
+                      </Col>
+                      <Col lg="6">
+                        <FormGroup>
+                          <MultiDropdown
+                            name="Roles allowed to request books"
+                            create={true}
+                            searchable={true}
+                            placeholder="Enter role ids here. Leave blank for all roles."
+                            labelField="name"
+                            valueField="id"
+                            dropdownHandle={false}
+                            selectedItems={bookRoles.map(x => {
+                              return {name: x, id: x}
+                            })}
+                            items={bookRoles.map(x => {
+                              return {name: x, id: x}
+                            })}
+                            onChange={newBookRoles => setBookRoles(newBookRoles.filter(x => /\S/.test(x.id)).map(x => x.id.trim()))}/>
                         </FormGroup>
                       </Col>
                     </Row>

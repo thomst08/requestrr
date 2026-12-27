@@ -12,6 +12,7 @@
       "TvShowRoles": [],
       "MovieRoles": [],
       "MusicRoles": [],
+      "BookRoles": [],
       "MonitoredChannels": [],
       "RequestApprovalAdminRoleIds": [],
       "RequestApprovalAdminChannelIds": [],
@@ -38,6 +39,27 @@
         {
           "Id": 0,
           "Name": "music",
+          "ProfileId": "1",
+          "MetadataProfileId": "1",
+          "RootFolder": "",
+          "Tags": []
+        }
+      ],
+      "SearchNewRequests": true,
+      "MonitorNewRequests": true,
+      "AutoTagRequesters": false,
+      "UseSSL": false,
+      "Version": "1"
+    },
+    "Readarr": {
+      "Hostname": "",
+      "Port": 8787,
+      "ApiKey": "",
+      "BaseUrl": "",
+      "Categories": [
+        {
+          "Id": 0,
+          "Name": "book",
           "ProfileId": "1",
           "MetadataProfileId": "1",
           "RootFolder": "",
@@ -132,6 +154,9 @@
   "Music": {
     "Client": "Disabled"
   },
+  "Books": {
+    "Client": "Disabled"
+  },
   "TvShows": {
     "Client": "Disabled",
     "Restrictions": "None"
@@ -145,5 +170,5 @@
   "Port": 4545,
   "BaseUrl": "",
   "DisableAuthentication": false,
-  "Version": "2.1.7"
+  "Version": "2.1.8"
 }

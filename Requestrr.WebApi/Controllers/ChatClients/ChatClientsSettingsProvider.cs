@@ -20,6 +20,7 @@ namespace Requestrr.WebApi.Controllers.ChatClients
                 TvShowRoles = settings.ChatClients.Discord.TvShowRoles.ToObject<string[]>(),
                 MovieRoles = settings.ChatClients.Discord.MovieRoles.ToObject<string[]>(),
                 MusicRoles = settings.ChatClients.Discord.MusicRoles.ToObject<string[]>(),
+                BookRoles = settings.ChatClients.Discord.BookRoles.ToObject<string[]>(),
                 RequestApprovalAdminRoleIds = settings.ChatClients.Discord.RequestApprovalAdminRoleIds.ToObject<string[]>() ?? Array.Empty<string>(),
                 RequestApprovalAdminChannelIds = settings.ChatClients.Discord.RequestApprovalAdminChannelIds.ToObject<string[]>() ?? Array.Empty<string>(),
                 RequestApprovalAdminChannelAllRequests = (bool)settings.ChatClients.Discord.RequestApprovalAdminChannelAllRequests,

@@ -11,6 +11,7 @@ export default function ChatClientsReducer(state = {}, action) {
       tvShowRoles: action.payload.tvShowRoles,
       movieRoles: action.payload.movieRoles,
       musicRoles: action.payload.musicRoles,
+      bookRoles: action.payload.bookRoles,
       adminRoleIds: action.payload.adminRoleIds,
       adminChannelIds: action.payload.adminChannelIds,
       adminChannelAllRequests: action.payload.adminChannelAllRequests,

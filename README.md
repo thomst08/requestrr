@@ -9,7 +9,7 @@ Requestrr
 
 ![logo](https://i.imgur.com/0UzLYvw.png)
 
-Requestrr is a chatbot used to simplify using services like Sonarr/Radarr/Lidarr/Seerr/Ombi via the use of chat!  
+Requestrr is a chatbot used to simplify using services like Sonarr/Radarr/Lidarr/Readarr/Seerr/Ombi via the use of chat!  
 
 ### Features
 
@@ -17,6 +17,7 @@ Requestrr is a chatbot used to simplify using services like Sonarr/Radarr/Lidarr
 - Users can get notified when their requests complete
 - Sonarr (V2-V4) & Radarr (V2-V5) integration with support for multiple instance via Seerr (only for 4k/1080p)
 - Lidarr (V1-V2) intergration
+- Readarr (V0.4) integration
 - Seerr integration with support for per user permissions/quotas and issue submission
 - Seerr support for approving or denying requires
 - Ombi (V3/V4) integration with support for per user roles/quotas and issue submission
